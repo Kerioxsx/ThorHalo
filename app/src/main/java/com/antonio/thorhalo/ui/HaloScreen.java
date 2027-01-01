@@ -36,7 +36,7 @@ final class HaloScreen extends Screen {
             side.addView(Ui.flow(a, Ui.button(a, "Open the HUD on the other screen", "stats", v -> a.openStats()), Ui.button(a, "Rest & cool down", "rest", v -> a.startActivity(new android.content.Intent(a, RestActivity.class)))));
         }
         side.addView(Ui.flow(a, Ui.button(a, "AYN button", "aynbutton", v -> AynButtonDialog.show(a)), Ui.button(a, "Use without Shizuku", "openShizuku", v -> AynAccessDialog.show(a))));
-        side.addView(Ui.flow(a, Ui.button(a, "Restore everything", "restoreAll", v -> RestoreAll.show(a)), Ui.button(a, "Check for updates", "updates", v -> Updates.check(a))));
+        side.addView(Ui.flow(a, Ui.button(a, "Restore everything", "restoreAll", v -> RestoreAll.show(a)), Ui.button(a, "Check for updates", "updates", v -> Updates.check(a)), Ui.button(a, "Device report", "report", v -> DeviceReport.show(a))));
         top.addView(side, new LinearLayout.LayoutParams(wide ? Ui.dp(a, 204) : -1, wide ? -1 : -2));
         LinearLayout graphColumn = Ui.card(a);
         graphs = new Views.Graph[]{

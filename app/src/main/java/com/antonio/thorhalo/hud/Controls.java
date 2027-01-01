@@ -253,7 +253,12 @@ public final class Controls implements DashActions {
         script.add("load", "v=; read v 2>/dev/null < " + KGSL + "gpu_busy_percentage; echo \"$v\"");
         script.add("clock", "v=; read v 2>/dev/null < " + KGSL + "devfreq/cur_freq || read v 2>/dev/null < "
                 + KGSL + "gpuclk; echo \"$v\"");
-        if (thermalDue) script.add("thermal", "dumpsys thermalservice");
+        if (thermalDue) {
+            script.add("thermal", "dumpsys thermalservice");
+            // Some firmware reports no CPU reading through the service, so read the kernel zones too.
+            script.add("zones", "for z in /sys/class/thermal/thermal_zone*; do t=; v=; read t 2>/dev/null < $z/type; "
+                    + "case $t in cpu*|gpu*) read v 2>/dev/null < $z/temp; echo \"$t $v\";; esac; done");
+        }
         if (slowDue) {
             script.add("light", "getprop " + LIGHT_PROP);
             if (!hidden.isEmpty()) script.add("settings", getCommands(hidden));
@@ -279,7 +284,11 @@ public final class Controls implements DashActions {
 
         d.gpuLoad = HudParse.number(out.get("load"));
         d.gpuMHz = HudParse.number(out.get("clock")) / 1_000_000f;
-        if (thermalDue) temps = HudParse.temps(out.getOrDefault("thermal", ""));
+        if (thermalDue) {
+            temps = HudParse.temps(out.getOrDefault("thermal", ""));
+            float[] zones = HudParse.zoneTemps(out.getOrDefault("zones", ""));
+            for (int i = 0; i < 2; i++) if (!Float.isFinite(temps[i])) temps[i] = zones[i];
+        }
         if (temps != null) {
             d.cpuTemp = temps[0];
             d.gpuTemp = temps[1];
@@ -916,12 +925,16 @@ public final class Controls implements DashActions {
                         "cmd", "display", "clear-user-preferred-display-mode", "0");
                 prefs.edit().remove("forced").commit();
             }
+            String log = "asked " + next + ", was " + topHz();
             // Order keeps min <= peak at every step.
             String rate = next + ".0";
             if (next == 60) put(MIN, rate);
             put(PEAK, rate);
             if (next == 120) put(MIN, rate);
-            if (!reaches(next)) {
+            boolean bySettings = reaches(next);
+            log += ", settings read " + setting(MIN) + "/" + setting(PEAK) + (bySettings ? ", settings worked" : ", settings did nothing");
+            prefs.edit().putString("log", log).commit();
+            if (!bySettings) {
                 // The settings alone did not move the panel, so ask the display service for the mode.
                 try {
                     if (OptimizerImpl.shell(context, "cmd", "display", "set-user-preferred-display-mode",
@@ -931,7 +944,9 @@ public final class Controls implements DashActions {
                 } catch (Exception e) {
                     android.util.Log.w("ThorHalo", "display mode command failed", e);
                 }
-                if (!reaches(next)) {
+                boolean byCommand = reaches(next);
+                prefs.edit().putString("log", log + (byCommand ? ", command worked" : ", command did nothing")).commit();
+                if (!byCommand) {
                     toast("Top screen is still at " + topHz() + " Hz. The game or firmware is holding it");
                     return;
                 }

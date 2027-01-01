@@ -211,6 +211,20 @@ public final class HudParse {
 
     private static final Pattern TEMP = Pattern.compile("Temperature\\{mValue=([-\\d.]+), mType=(\\d+),");
 
+    /** Hottest {CPU, GPU} from "type value" lines of the kernel's thermal zones, in millidegrees or degrees. */
+    public static float[] zoneTemps(String lines) {
+        float[] out = {Float.NaN, Float.NaN};
+        for (String line : lines.split("\n")) {
+            String[] part = line.trim().split("\\s+");
+            if (part.length != 2) continue;
+            int type = part[0].startsWith("cpu") ? 0 : part[0].startsWith("gpu") ? 1 : -1;
+            float v = number(part[1]);
+            if (Math.abs(v) >= 1000) v /= 1000f;
+            if (type >= 0 && v > 0 && v < 130 && !(out[type] >= v)) out[type] = v;
+        }
+        return out;
+    }
+
     /** Hottest {CPU, GPU, battery, skin} reading from "dumpsys thermalservice"; NaN if absent. */
     public static float[] temps(String dump) {
         int hal = dump.indexOf("Current temperatures from HAL");
