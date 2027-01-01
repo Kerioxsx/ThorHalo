@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ink">#0B0B0D</color>
+    <color name="paper">#F1EFEA</color>
+    <style name="Halo" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ink</item>
+        <item name="android:statusBarColor">@color/ink</item>
+        <item name="android:navigationBarColor">@color/ink</item>
+        <item name="android:colorAccent">@color/paper</item>
+        <item name="android:colorControlActivated">@color/paper</item>
+        <item name="android:colorControlHighlight">#66FFFFFF</item>
+        <item name="android:alertDialogTheme">@style/Halo.Dialog</item>
+    </style>
+    <style name="Halo.Live" parent="Halo">
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+    <style name="Halo.Dialog" parent="android:Theme.Material.Dialog.Alert">
+        <item name="android:colorBackground">#17171B</item>
+        <item name="android:colorAccent">@color/paper</item>
+        <item name="android:colorControlActivated">@color/paper</item>
+        <item name="android:colorControlHighlight">#66FFFFFF</item>
+        <item name="android:buttonBarButtonStyle">@style/Halo.DialogButton</item>
+    </style>
+    <style name="Halo.DialogButton" parent="android:Widget.Material.Button.Borderless">
+        <item name="android:background">@drawable/focus_button</item>
+        <item name="android:textColor">@color/paper</item>
+        <item name="android:minWidth">88dp</item>
+    </style>
+</resources>
