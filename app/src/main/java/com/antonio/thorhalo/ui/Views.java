@@ -64,7 +64,7 @@ final class Views {
             c.drawCircle(cx, cy, r, paint);
             c.drawCircle(cx, cy, r * 0.88f, paint);
             if (!Float.isNaN(pct)) {
-                paint.setColor(Ui.PAPER);
+                paint.setColor(Ui.ACCENT);
                 paint.setStrokeWidth(r * 0.08f);
                 float sweep = 3.6f * Math.max(0, Math.min(100, pct));
                 c.drawArc(oval, -90, sweep, false, paint);
@@ -134,7 +134,7 @@ final class Views {
                 float y = bottom - (data[i] - lo) / (hi - lo) * (bottom - top);
                 if (i == 0) path.moveTo(x, y); else path.lineTo(x, y);
             }
-            paint.setColor(Ui.PAPER);
+            paint.setColor(Ui.ACCENT);
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(1.6f * d);
             c.drawPath(path, paint);

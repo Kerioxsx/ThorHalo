@@ -50,7 +50,7 @@ final class Glass extends Ui.Art {
             halo.setStrokeWidth(step + 1);
             for (int i = 0; i < layers; i++) {
                 float fade = 1f - i / (float) layers;
-                halo.setColor((Math.round(glowAlpha * fade * fade) << 24) | 0x00F4F2FF);
+                halo.setColor((Math.round(glowAlpha * fade * fade) << 24) | (Ui.HALO & 0x00FFFFFF));
                 float out = step * (i + 0.5f);
                 ring.set(pane);
                 ring.inset(-out, -out);

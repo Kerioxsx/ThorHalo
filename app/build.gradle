@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 android {
     namespace 'com.antonio.thorhalo'
     compileSdk 35
-    defaultConfig { applicationId 'com.antonio.thorhalo'; minSdk 31; targetSdk 34; versionCode 4; versionName '1.3' }
+    defaultConfig { applicationId 'com.antonio.thorhalo'; minSdk 31; targetSdk 34; versionCode 5; versionName '1.4' }
     buildTypes { release { minifyEnabled false; signingConfig signingConfigs.debug } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     buildFeatures { aidl true }

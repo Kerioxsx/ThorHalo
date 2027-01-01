@@ -8,7 +8,7 @@ import com.antonio.thorhalo.hud.Shell;
 final class AynAccessDialog {
     static void show(MainActivity a) {
         Shell.init(a);
-        AlertDialog.Builder b = new AlertDialog.Builder(a).setTitle("Use without Shizuku");
+        AlertDialog.Builder b = Ui.dialog(a).setTitle("Use without Shizuku");
         if (Shell.aynAllowed()) {
             b.setMessage("ThorHalo is allowed to use AYN's built-in service. When Shizuku is running and "
                     + "allowed, Shizuku is used instead.");

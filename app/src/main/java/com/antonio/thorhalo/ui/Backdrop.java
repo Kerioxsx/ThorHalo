@@ -7,15 +7,24 @@ import android.graphics.Paint;
 import android.graphics.RadialGradient;
 import android.graphics.RectF;
 import android.graphics.Shader;
+import com.antonio.thorhalo.theme.Theme;
 import java.util.Random;
 
-/** Original monochrome art: a soft light, halftone dots, a tilted halo, stars and film grain. */
+/**
+ * A theme's ink, glow and art. Angel's is the original monochrome art: a soft light, halftone dots,
+ * a tilted halo, stars and film grain.
+ */
 final class Backdrop extends Ui.Art {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint grain = new Paint();
+    private final Theme theme;
     private Bitmap cache;
 
-    Backdrop() {
+    /** The theme last loaded by {@link Ui#load}. */
+    Backdrop() { this(Ui.THEME); }
+
+    Backdrop(Theme theme) {
+        this.theme = theme;
         Random r = new Random(7);
         int n = 192;
         int[] px = new int[n * n];
@@ -37,7 +46,17 @@ final class Backdrop extends Ui.Art {
     private Bitmap render(int w, int h) {
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(b);
-        c.drawColor(Ui.INK);
+        c.drawColor(theme.ink);
+        if (theme.art != null) {
+            paint.setShader(new RadialGradient(w * 0.82f, h * 0.2f, Math.max(w, h) * 0.6f,
+                    Ui.alpha(theme.glow, 0x66), Ui.alpha(theme.glow, 0), Shader.TileMode.CLAMP));
+            c.drawRect(0, 0, w, h, paint);
+            paint.setShader(null);
+            c.save();
+            theme.art.draw(c, w, h, new Paint(Paint.ANTI_ALIAS_FLAG));
+            c.restore();
+            return b;
+        }
         float cx = w * 0.82f, cy = h * 0.2f, reach = Math.max(w, h) * 0.6f;
         paint.setShader(new RadialGradient(cx, cy, reach, 0x66D8D5CE, 0x000B0B0D, Shader.TileMode.CLAMP));
         c.drawRect(0, 0, w, h, paint);

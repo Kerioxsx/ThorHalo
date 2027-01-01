@@ -20,6 +20,9 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
+import com.antonio.thorhalo.R;
+import com.antonio.thorhalo.theme.Theme;
+import com.antonio.thorhalo.theme.Themes;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -41,6 +44,8 @@ public class MainActivity extends Activity {
     private Views.VerticalTitle sideTitle;
     private int current = -1;
     private boolean started;
+    private Theme theme;
+    private boolean picked;
 
     /** Keeps history filling while other pages are open; the Halo page samples faster itself. */
     private final Runnable background = new Runnable() {
@@ -59,6 +64,9 @@ public class MainActivity extends Activity {
     };
 
     @Override protected void onCreate(Bundle state) {
+        Ui.load(this);
+        theme = Themes.current(this);
+        setTheme(Ui.LIGHT ? R.style.Halo_Light : R.style.Halo);
         super.onCreate(state);
         core = Core.get(this);
 
@@ -74,7 +82,7 @@ public class MainActivity extends Activity {
 
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setBackground(Ui.glass(this, 0x80333340, 0xB30C0C11, 0x80FFFFFF, 1, 30, 3, 30));
+        bar.setBackground(Ui.barPane(this));
         bar.setPadding(Ui.dp(this, 7), Ui.dp(this, 5), Ui.dp(this, 7), Ui.dp(this, 5));
         for (int i = 0; i < TABS.length; i++) {
             final int tab = i;
@@ -103,6 +111,7 @@ public class MainActivity extends Activity {
         content = new FrameLayout(this);
         column.addView(content, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(root);
+        Ui.window(this);
 
         screens[0] = new HaloScreen(this);
         screens[1] = new TuneScreen(this);
@@ -112,15 +121,32 @@ public class MainActivity extends Activity {
         screens[5] = new SoundScreen(this);
         select(state == null ? 0 : state.getInt("tab", 0));
         tabButtons[current].requestFocus();
+        // Just picked a theme: stay where the picker was.
+        if (state != null && state.getBoolean("picked")) {
+            int y = state.getInt("scroll");
+            screens[current].root.post(() -> screens[current].root.scrollTo(0, y));
+            if (current == 0) ((HaloScreen) screens[0]).focusTheme();
+        }
+    }
+
+    /** Saves the choice and rebuilds every view in the new colours. */
+    void chooseTheme(Theme t) {
+        if (t.id.equals(theme.id)) return;
+        Themes.choose(this, t);
+        picked = true;
+        recreate();
     }
 
     /** Only the focused or current tab gets its own pane inside the glass bar. */
     private StateListDrawable tabBackground() {
         StateListDrawable s = new StateListDrawable();
-        s.addState(new int[]{android.R.attr.state_focused},
-                Ui.glass(this, 0xF0686878, 0xF0393944, 0xFFFFFFFF, 2.5f, 24, 4, 160));
-        s.addState(new int[]{android.R.attr.state_selected},
-                Ui.glass(this, 0x66FFFFFF, 0x1FFFFFFF, 0xCCFFFFFF, 1, 24, 4, 80));
+        boolean angel = theme.art == null;
+        s.addState(new int[]{android.R.attr.state_focused}, angel
+                ? Ui.glass(this, 0xF0686878, 0xF0393944, 0xFFFFFFFF, 2.5f, 24, 4, 160)
+                : Ui.focusPane(this, 24, 4));
+        s.addState(new int[]{android.R.attr.state_selected}, angel
+                ? Ui.glass(this, 0x66FFFFFF, 0x1FFFFFFF, 0xCCFFFFFF, 1, 24, 4, 80)
+                : Ui.glass(this, Ui.alpha(theme.accent, 0x66), Ui.alpha(theme.accent, 0x22), theme.edge, 1, 24, 4, 80));
         s.addState(new int[]{}, new ColorDrawable(0));
         return s;
     }
@@ -128,10 +154,18 @@ public class MainActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
         out.putInt("tab", current);
+        if (picked) {
+            out.putBoolean("picked", true);
+            out.putInt("scroll", screens[current].root.getScrollY());
+        }
     }
 
     @Override protected void onStart() {
         super.onStart();
+        // The other screen can change the theme too.
+        if (Themes.current(this) != theme) {
+            recreate();
+        }
         // Coming back from a permission or settings page: reload what is on screen.
         if (started) screens[current].show();
         started = true;
@@ -191,7 +225,7 @@ public class MainActivity extends Activity {
     void fail(Exception e) {
         if (isFinishing() || isDestroyed()) return;
         String m = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
-        new AlertDialog.Builder(this).setTitle("That did not work").setMessage(m)
+        Ui.dialog(this).setTitle("That did not work").setMessage(m)
                 .setPositiveButton("Close", null).show();
     }
 

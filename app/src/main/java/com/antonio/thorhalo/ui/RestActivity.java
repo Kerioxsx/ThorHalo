@@ -27,6 +27,8 @@ public class RestActivity extends Activity {
     private long endsAt;
 
     @Override protected void onCreate(Bundle state) {
+        Ui.load(this);
+        setTheme(Ui.LIGHT ? com.antonio.thorhalo.R.style.Halo_Light : com.antonio.thorhalo.R.style.Halo);
         super.onCreate(state);
         WindowManager.LayoutParams w = getWindow().getAttributes();
         w.screenBrightness = 0.02f;
@@ -51,6 +53,7 @@ public class RestActivity extends Activity {
         root.addView(Ui.button(this, "Wake up", "wake", v -> finish()));
         root.addView(Ui.button(this, "Sleep now (screens off)", "sleep", v -> sleep()));
         setContentView(root);
+        Ui.window(this);
 
         endsAt = System.currentTimeMillis() + LENGTH_MS;
     }

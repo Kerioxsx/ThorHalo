@@ -26,4 +26,21 @@
         <item name="android:textColor">@color/paper</item>
         <item name="android:minWidth">88dp</item>
     </style>
+    <style name="Halo.Light" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">@color/ink</item>
+        <item name="android:colorControlActivated">@color/ink</item>
+        <item name="android:colorControlHighlight">#33000000</item>
+        <item name="android:alertDialogTheme">@style/Halo.LightDialog</item>
+    </style>
+    <style name="Halo.LightDialog" parent="android:Theme.Material.Light.Dialog.Alert">
+        <item name="android:colorAccent">@color/ink</item>
+        <item name="android:colorControlActivated">@color/ink</item>
+        <item name="android:colorControlHighlight">#33000000</item>
+        <item name="android:buttonBarButtonStyle">@style/Halo.LightDialogButton</item>
+    </style>
+    <style name="Halo.LightDialogButton" parent="android:Widget.Material.Light.Button.Borderless">
+        <item name="android:background">@drawable/focus_button_light</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:minWidth">88dp</item>
+    </style>
 </resources>

@@ -135,7 +135,7 @@ final class TuneScreen extends Screen {
             List<View> cells = new ArrayList<>();
             for (int i = 0; i < steps.length; i++) {
                 TextView step = Ui.note(a, "\u2726 " + (i + 1) + "\n" + steps[i]);
-                step.setBackground(Ui.glass(a, 0x1FFFFFFF, 0x0AFFFFFF, 0x44FFFFFF, 1, 14, 0, 0));
+                step.setBackground(Ui.faint(a, 0x1FFFFFFF, 0x0AFFFFFF, 0x44FFFFFF, 14));
                 int pad = Ui.dp(a, 14);
                 step.setPadding(pad, pad, pad, pad);
                 cells.add(step);
@@ -177,7 +177,7 @@ final class TuneScreen extends Screen {
                 Ui.primary(a, "Apply", "apply:" + p.id, v -> confirmApply(p, null)),
                 Ui.button(a, p.builtIn ? "Copy and edit" : "Edit", "edit:" + p.id, v -> edit(p)),
                 Ui.button(a, "Export", "export:" + p.id, v -> export(p)),
-                p.builtIn ? null : Ui.button(a, "Delete", "delete:" + p.id, v -> new AlertDialog.Builder(a)
+                p.builtIn ? null : Ui.button(a, "Delete", "delete:" + p.id, v -> Ui.dialog(a)
                         .setTitle("Delete " + p.name + "?")
                         .setMessage("This removes the saved preset. It cannot be undone.")
                         .setNegativeButton("Keep", null)
@@ -210,7 +210,7 @@ final class TuneScreen extends Screen {
         }
         if (skipped.length() > 0) m.append("\nWill be skipped:\n").append(skipped);
         m.append("\nAnything already applied is reverted first. Performance settings can add heat and drain. Revert All puts things back.");
-        new AlertDialog.Builder(a).setTitle("Apply " + p.name + "?").setMessage(m)
+        Ui.dialog(a).setTitle("Apply " + p.name + "?").setMessage(m)
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Apply", (d, w) -> apply(p)).show();
     }
@@ -256,7 +256,7 @@ final class TuneScreen extends Screen {
         if (list.isEmpty()) m.append("Nothing needed changing.");
         String title = name + ": " + (done == 0 && !list.isEmpty() ? "nothing " + verb : done + " " + verb)
                 + (failed > 0 ? ", " + failed + " failed" : "") + (skipped > 0 ? ", " + skipped + " skipped" : "");
-        new AlertDialog.Builder(a).setTitle(title).setMessage(m).setPositiveButton("Close", null).show();
+        Ui.dialog(a).setTitle(title).setMessage(m).setPositiveButton("Close", null).show();
     }
 
     private void autoTune() {
@@ -302,7 +302,7 @@ final class TuneScreen extends Screen {
                 List<String> options = new ArrayList<>();
                 options.add("Leave unchanged");
                 for (String c : t.choices) options.add(c);
-                new AlertDialog.Builder(a).setTitle(t.title)
+                Ui.dialog(a).setTitle(t.title)
                         .setItems(options.toArray(new String[0]), (d, which) -> {
                             if (which == 0) p.values.remove(t.id);
                             else p.values.put(t.id, options.get(which));
@@ -313,7 +313,7 @@ final class TuneScreen extends Screen {
         }
         ScrollView scroll = new ScrollView(a);
         scroll.addView(form);
-        new AlertDialog.Builder(a).setTitle(update ? "Edit preset" : "New preset").setView(scroll)
+        Ui.dialog(a).setTitle(update ? "Edit preset" : "New preset").setView(scroll)
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Save", (d, w) -> {
                     p.name = name.getText().toString().trim();
@@ -324,7 +324,7 @@ final class TuneScreen extends Screen {
     }
 
     private void export(Preset p) {
-        a.run(() -> a.core.tune.exportPreset(p.id), json -> new AlertDialog.Builder(a)
+        a.run(() -> a.core.tune.exportPreset(p.id), json -> Ui.dialog(a)
                 .setTitle("Export " + p.name).setMessage(json)
                 .setPositiveButton("Save file", (d, w) -> {
                     pendingExport = json;
@@ -385,7 +385,7 @@ final class TuneScreen extends Screen {
         text.setHint("Paste preset JSON here");
         text.setMinLines(4);
         text.setMaxLines(8);
-        new AlertDialog.Builder(a).setTitle("Import preset").setView(text)
+        Ui.dialog(a).setTitle("Import preset").setView(text)
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Import", (d, w) -> importJson(text.getText().toString())).show();
     }

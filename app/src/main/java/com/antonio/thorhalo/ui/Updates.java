@@ -61,7 +61,7 @@ final class Updates {
 
     private static void show(MainActivity a, String installed, String newest, String error, String apk) {
         if (a.isFinishing()) return;
-        AlertDialog.Builder b = new AlertDialog.Builder(a).setTitle("Updates");
+        AlertDialog.Builder b = Ui.dialog(a).setTitle("Updates");
         if (error != null) b.setMessage(error);
         else if (!newer(newest, installed)) b.setMessage("ThorHalo " + installed + " is the latest.");
         else if (apk != null) b.setMessage(newest + " is out. You have " + installed

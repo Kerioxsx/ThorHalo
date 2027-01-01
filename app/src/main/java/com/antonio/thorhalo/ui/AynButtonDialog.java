@@ -26,7 +26,7 @@ final class AynButtonDialog {
                 + "\nAYN's assistant: " + (stockOff ? "TURNED OFF" : "on")
                 + "\nLast press ThorHalo received: "
                 + (seen == 0 ? "none yet" : DateFormat.getTimeFormat(a).format(seen));
-        AlertDialog.Builder b = new AlertDialog.Builder(a).setTitle("AYN button")
+        AlertDialog.Builder b = Ui.dialog(a).setTitle("AYN button")
                 .setMessage(status + "\n\n\"Keep both\" is the safe choice: AYN's assistant stays on.\n\n"
                         + "To get AYN's back: tap \"Restore AYN's\", then restart your Thor. Or open "
                         + "Settings > Apps > show system apps > AYN's dual screen assistant > Enable, then "
@@ -45,13 +45,13 @@ final class AynButtonDialog {
     private static void confirm(MainActivity a) {
         if (a.isFinishing()) return;
         if (!ButtonService.enabled(a) || ButtonService.lastPress(a) == 0) {
-            new AlertDialog.Builder(a).setTitle("Press the AYN button first")
+            Ui.dialog(a).setTitle("Press the AYN button first")
                     .setMessage("Choose \"Keep both\" and press the AYN button. AYN's assistant can only be "
                             + "turned off once ThorHalo has received a press.")
                     .setPositiveButton("OK", null).show();
             return;
         }
-        new AlertDialog.Builder(a).setTitle("Experimental: turn off AYN's assistant?")
+        Ui.dialog(a).setTitle("Experimental: turn off AYN's assistant?")
                 .setMessage("You LOSE these, and ThorHalo does not replace them:\n"
                         + "\u2022 Long press to turn the bottom screen off\n"
                         + "\u2022 AYN's screen mode effects\n"
@@ -82,7 +82,7 @@ final class AynButtonDialog {
             }
             a.runOnUiThread(() -> {
                 ButtonService.start(a);
-                if (!a.isFinishing()) new AlertDialog.Builder(a).setTitle("Restart your Thor")
+                if (!a.isFinishing()) Ui.dialog(a).setTitle("Restart your Thor")
                         .setMessage("AYN's assistant is off. A copy that is already running stays until you "
                                 + "restart. After the restart, press the AYN button.")
                         .setPositiveButton("OK", null).show();

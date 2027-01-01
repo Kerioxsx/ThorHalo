@@ -17,7 +17,7 @@ final class RestoreAll {
     private static final ExecutorService WORK = Executors.newSingleThreadExecutor();
 
     static void show(MainActivity a) {
-        new AlertDialog.Builder(a).setTitle("Restore everything?")
+        Ui.dialog(a).setTitle("Restore everything?")
                 .setMessage("Reverts presets, puts back rest and Heat Guard settings, turns both screens on, "
                         + "turns off the watcher and ThorHalo's AYN button, and re-enables AYN's assistant. "
                         + "Do this before uninstalling.\n\nQuick toggles you flipped yourself stay as they are.")
@@ -64,7 +64,7 @@ final class RestoreAll {
         a.runOnUiThread(() -> {
             if (!stockOff) ButtonService.setEnabled(c, false);
             if (a.isFinishing()) return;
-            new AlertDialog.Builder(a).setTitle(left.isEmpty() ? "Everything is restored" : "Not everything was restored")
+            Ui.dialog(a).setTitle(left.isEmpty() ? "Everything is restored" : "Not everything was restored")
                     .setMessage(left.isEmpty() ? "You can uninstall ThorHalo now. Restart your Thor first."
                             : String.join("\n", left))
                     .setPositiveButton("OK", null).show();

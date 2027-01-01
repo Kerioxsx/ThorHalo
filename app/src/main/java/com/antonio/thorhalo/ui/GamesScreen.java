@@ -103,7 +103,7 @@ final class GamesScreen extends Screen {
         text.setSingleLine(true);
         text.setText(filter);
         text.setHint("Name");
-        new AlertDialog.Builder(a).setTitle("Find a game").setView(text)
+        Ui.dialog(a).setTitle("Find a game").setView(text)
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Search", (d, w) -> {
                     filter = text.getText().toString().trim();
@@ -206,7 +206,7 @@ final class GamesScreen extends Screen {
     }
 
     private void pick(String title, List<String> names, IntConsumer chosen) {
-        new AlertDialog.Builder(a).setTitle(title)
+        Ui.dialog(a).setTitle(title)
                 .setItems(names.toArray(new String[0]), (d, which) -> chosen.accept(which)).show();
     }
 
@@ -226,7 +226,7 @@ final class GamesScreen extends Screen {
             go.run();
             return;
         }
-        new AlertDialog.Builder(a).setTitle("Launch " + g.label + "?")
+        Ui.dialog(a).setTitle("Launch " + g.label + "?")
                 .setMessage("The preset \"" + presetName(g.presetId)
                         + "\" will be applied temporarily. Revert All on the Tune page undoes it.")
                 .setNegativeButton("Cancel", null)

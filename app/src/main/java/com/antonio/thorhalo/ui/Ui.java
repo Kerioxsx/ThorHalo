@@ -1,5 +1,7 @@
 package com.antonio.thorhalo.ui;
 
+import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
@@ -7,23 +9,130 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowInsetsController;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import com.antonio.thorhalo.R;
+import com.antonio.thorhalo.theme.Theme;
+import com.antonio.thorhalo.theme.Themes;
 
 /** Small view factory so every screen shares one look. */
 final class Ui {
-    static final int INK = 0xFF0B0B0D, PAPER = 0xFFF1EFEA, MUTED = 0xFFC4C1BA, LINE = 0x66F1EFEA,
-            CARD = 0xD9101013, ALERT = 0xFFFFB4A8;
+    /** The loaded theme and its colours. Angel until {@link #load} is called. */
+    static Theme THEME = Themes.ANGEL;
+    static boolean LIGHT;
+    static int INK = 0xFF0B0B0D, PAPER = 0xFFF1EFEA, MUTED = 0xFFC4C1BA, LINE = 0x66F1EFEA,
+            CARD = 0xD9101013, ALERT = 0xFFFFB4A8,
+            /** Graphs, gauges and highlights; the same as PAPER on Angel. */
+            ACCENT = 0xFFF1EFEA, HALO = 0xFFF4F2FF;
 
     private Ui() {}
+
+    /** Reads the chosen theme. Call before building any views. */
+    static void load(Context c) {
+        Theme t = Themes.current(c);
+        boolean angel = t.art == null;
+        THEME = t;
+        LIGHT = t.light;
+        INK = t.ink;
+        PAPER = t.text;
+        MUTED = t.muted;
+        LINE = alpha(t.text, 0x66);
+        CARD = alpha(over(t.cardBottom, t.ink), 0xD9);
+        ALERT = t.alert;
+        ACCENT = angel ? t.text : t.accent;
+        HALO = angel ? 0xFFF4F2FF : t.accent;
+    }
+
+    /** Window background and system bars, with dark bar icons on light themes. Call after setContentView. */
+    static void window(Activity a) {
+        Window w = a.getWindow();
+        w.setBackgroundDrawable(new ColorDrawable(INK));
+        w.setStatusBarColor(INK);
+        w.setNavigationBarColor(INK);
+        WindowInsetsController c = w.getDecorView().getWindowInsetsController();
+        int icons = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+        if (c != null) c.setSystemBarsAppearance(LIGHT ? icons : 0, icons);
+    }
+
+    private static boolean angel() { return THEME.art == null; }
+
+    static int alpha(int color, int a) { return (color & 0x00FFFFFF) | (a << 24); }
+
+    /** {@code b} mixed into {@code a} by {@code f}; the result is opaque. */
+    static int mix(int a, int b, float f) {
+        int out = 0xFF000000;
+        for (int shift = 0; shift <= 16; shift += 8) {
+            int x = (a >> shift) & 255, y = (b >> shift) & 255;
+            out |= Math.round(x + (y - x) * f) << shift;
+        }
+        return out;
+    }
+
+    /** A translucent colour as it appears over an opaque one. */
+    static int over(int top, int under) { return mix(under, top, (top >>> 24) / 255f); }
+
+    /** Near-black or white, whichever reads on the given fill. */
+    static int on(int fill) {
+        int l = (((fill >> 16) & 255) * 299 + ((fill >> 8) & 255) * 587 + (fill & 255) * 114) / 1000;
+        return l > 140 ? 0xFF101014 : 0xFFFFFFFF;
+    }
+
+    /** Dialog builder whose panel follows the theme. */
+    static AlertDialog.Builder dialog(Context context) {
+        return new AlertDialog.Builder(context) {
+            @Override public AlertDialog create() {
+                AlertDialog d = super.create();
+                if (!angel() && d.getWindow() != null) {
+                    GradientDrawable panel = new GradientDrawable();
+                    panel.setColor(over(THEME.cardTop, INK));
+                    panel.setStroke(dp(context, 1), over(THEME.edge, INK));
+                    panel.setCornerRadius(dp(context, 12));
+                    d.getWindow().setBackgroundDrawable(new InsetDrawable(panel, dp(context, 16)));
+                }
+                return d;
+            }
+        };
+    }
+
+    /** The pane behind a card. */
+    static Glass pane(Context c) {
+        return angel() ? glass(c, 0x99333340, 0xC70C0C11, 0x99FFFFFF, 1, 22, 5, 38)
+                : glass(c, THEME.cardTop, THEME.cardBottom, THEME.edge, 1, 22, 5, 38);
+    }
+
+    /** The glass bar that holds the tabs. */
+    static Glass barPane(Context c) {
+        return angel() ? glass(c, 0x80333340, 0xB30C0C11, 0x80FFFFFF, 1, 30, 3, 30)
+                : glass(c, THEME.cardTop, THEME.cardBottom, THEME.edge, 1, 30, 3, 30);
+    }
+
+    /** Focus: a dark tint and heavy text-coloured rim on light themes, a lifted tint on dark ones. */
+    static Glass focusPane(Context c, float radius, float glow) {
+        int fill = alpha(mix(over(THEME.cardTop, INK), THEME.accent, LIGHT ? 0.22f : 0.3f), 0xF0);
+        return glass(c, fill, fill, PAPER, LIGHT ? 3 : 2.5f, radius, glow, 150);
+    }
+
+    /** A very quiet cell inside a card. */
+    static Glass faint(Context c, int top, int bottom, int edge, float radius) {
+        if (!angel()) {
+            top = alpha(PAPER, top >>> 24);
+            bottom = alpha(PAPER, bottom >>> 24);
+            edge = alpha(PAPER, edge >>> 24);
+        }
+        return glass(c, top, bottom, edge, 1, radius, 0, 0);
+    }
 
     static int dp(Context c, float v) {
         return Math.round(v * c.getResources().getDisplayMetrics().density);
@@ -55,7 +164,7 @@ final class Ui {
         t.setTextColor(PAPER);
         t.setTypeface(display(c));
         t.setLetterSpacing(0.14f);
-        t.setShadowLayer(dp(c, 8), 0, 0, 0x99FFFFFF);
+        if (!LIGHT) t.setShadowLayer(dp(c, 8), 0, 0, angel() ? 0x99FFFFFF : alpha(ACCENT, 0x99));
         t.setPadding(dp(c, 6), dp(c, 26), dp(c, 6), dp(c, 10));
         t.setAccessibilityHeading(true);
         return t;
@@ -77,11 +186,19 @@ final class Ui {
     /** Glass whose focused state is obvious from arm's length. */
     static Drawable focusable(Context c, float radius, float glow) {
         StateListDrawable s = new StateListDrawable();
-        s.addState(new int[]{android.R.attr.state_focused},
-                glass(c, 0xF0565664, 0xF02E2E38, 0xFFFFFFFF, 2.5f, radius, glow, 150));
-        s.addState(new int[]{android.R.attr.state_pressed},
-                glass(c, 0xF06A6A78, 0xF0454550, 0xFFFFFFFF, 1.5f, radius, glow, 110));
-        s.addState(new int[]{}, glass(c, 0xB82C2C36, 0xD00E0E13, 0xB3FFFFFF, 1, radius, glow, 34));
+        if (angel()) {
+            s.addState(new int[]{android.R.attr.state_focused},
+                    glass(c, 0xF0565664, 0xF02E2E38, 0xFFFFFFFF, 2.5f, radius, glow, 150));
+            s.addState(new int[]{android.R.attr.state_pressed},
+                    glass(c, 0xF06A6A78, 0xF0454550, 0xFFFFFFFF, 1.5f, radius, glow, 110));
+            s.addState(new int[]{}, glass(c, 0xB82C2C36, 0xD00E0E13, 0xB3FFFFFF, 1, radius, glow, 34));
+        } else {
+            int pressed = alpha(mix(over(THEME.cardTop, INK), THEME.accent, LIGHT ? 0.32f : 0.4f), 0xF0);
+            s.addState(new int[]{android.R.attr.state_focused}, focusPane(c, radius, glow));
+            s.addState(new int[]{android.R.attr.state_pressed},
+                    glass(c, pressed, pressed, PAPER, 1.5f, radius, glow, 110));
+            s.addState(new int[]{}, glass(c, THEME.cardTop, THEME.cardBottom, THEME.edge, 1, radius, glow, 34));
+        }
         return s;
     }
 
@@ -137,7 +254,8 @@ final class Ui {
             float to = getWidth() - getPaddingRight();
             if (to <= from) return;
             float y = getPaddingTop() + getLayout().getLineBaseline(0) - getTextSize() * 0.32f;
-            rule.setShader(new android.graphics.LinearGradient(from, y, to, y, 0x80FFFFFF, 0x00FFFFFF,
+            rule.setShader(new android.graphics.LinearGradient(from, y, to, y,
+                    angel() ? 0x80FFFFFF : alpha(PAPER, 0x80), angel() ? 0x00FFFFFF : alpha(PAPER, 0),
                     android.graphics.Shader.TileMode.CLAMP));
             canvas.drawRect(from, y, to, y + dp(getContext(), 1), rule);
         }
@@ -146,7 +264,7 @@ final class Ui {
     /** Outline only, for controls that already draw their own content. */
     static Drawable ring(Context c, float radius) {
         StateListDrawable s = new StateListDrawable();
-        s.addState(new int[]{android.R.attr.state_focused}, shape(c, 0, 0xFFFFFFFF, 3, radius));
+        s.addState(new int[]{android.R.attr.state_focused}, shape(c, 0, angel() ? 0xFFFFFFFF : PAPER, 3, radius));
         s.addState(new int[]{}, shape(c, 0, 0, 0, radius));
         return s;
     }
@@ -175,11 +293,18 @@ final class Ui {
     static Button primary(Context c, String label, String tag, View.OnClickListener onClick) {
         Button b = button(c, label, tag, onClick);
         StateListDrawable s = new StateListDrawable();
-        s.addState(new int[]{android.R.attr.state_focused},
-                glass(c, 0xFFFFFFFF, 0xFFFFFFFF, 0xFF8C8C96, 4, 26, 4, 190));
-        s.addState(new int[]{}, glass(c, 0xF2EDEBF2, 0xE6C6C3CE, 0xFFFFFFFF, 1, 26, 4, 70));
+        if (angel()) {
+            s.addState(new int[]{android.R.attr.state_focused},
+                    glass(c, 0xFFFFFFFF, 0xFFFFFFFF, 0xFF8C8C96, 4, 26, 4, 190));
+            s.addState(new int[]{}, glass(c, 0xF2EDEBF2, 0xE6C6C3CE, 0xFFFFFFFF, 1, 26, 4, 70));
+            b.setTextColor(INK);
+        } else {
+            int fill = alpha(ACCENT, 0xFF);
+            s.addState(new int[]{android.R.attr.state_focused}, glass(c, fill, fill, PAPER, 4, 26, 4, 190));
+            s.addState(new int[]{}, glass(c, fill, alpha(fill, 0xE6), THEME.edge, 1, 26, 4, 70));
+            b.setTextColor(on(fill));
+        }
         b.setBackground(s);
-        b.setTextColor(INK);
         return b;
     }
 
@@ -198,7 +323,7 @@ final class Ui {
 
     static LinearLayout card(Context c) {
         LinearLayout l = column(c);
-        l.setBackground(glass(c, 0x99333340, 0xC70C0C11, 0x99FFFFFF, 1, 22, 5, 38));
+        l.setBackground(pane(c));
         l.setPadding(dp(c, 24), dp(c, 20), dp(c, 24), dp(c, 20));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
         p.setMargins(0, dp(c, 4), 0, dp(c, 4));

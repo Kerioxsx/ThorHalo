@@ -119,7 +119,7 @@ final class LibraryScreen extends Screen {
         EditText box = new EditText(a);
         box.setMinLines(4);
         box.setHint("One game title per line");
-        new AlertDialog.Builder(a).setTitle("Add games").setView(box)
+        Ui.dialog(a).setTitle("Add games").setView(box)
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Add", (d, w) -> {
                     for (String line : box.getText().toString().split("\\n")) GameCatalog.addCustom(line);
@@ -131,7 +131,7 @@ final class LibraryScreen extends Screen {
         EditText box = new EditText(a);
         box.setSingleLine();
         box.setText(filter);
-        new AlertDialog.Builder(a).setTitle("Search games").setView(box)
+        Ui.dialog(a).setTitle("Search games").setView(box)
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Search", (d, w) -> {
                     filter = box.getText().toString().trim();
@@ -179,7 +179,7 @@ final class LibraryScreen extends Screen {
             for (Preset p : e.presets) {
                 boolean auto = app != null && app.autoStart && p.id.equals(app.presetId);
                 LinearLayout cell = Ui.column(a);
-                cell.setBackground(Ui.glass(a, 0x26FFFFFF, 0x0DFFFFFF, 0x55FFFFFF, 1, 16, 0, 0));
+                cell.setBackground(Ui.faint(a, 0x26FFFFFF, 0x0DFFFFFF, 0x55FFFFFF, 16));
                 int pad = Ui.dp(a, 16);
                 cell.setPadding(pad, pad, pad, Ui.dp(a, 10));
                 TextView title = Ui.body(a, (p.id.equals(state.active) ? "\u2726 Active now. " : "") + p.name);
@@ -204,7 +204,7 @@ final class LibraryScreen extends Screen {
         List<String> names = new ArrayList<>();
         names.add("Not linked");
         for (GameAuto.Game g : state.apps) names.add(g.label);
-        new AlertDialog.Builder(a).setTitle("Which app runs " + e.title + "?")
+        Ui.dialog(a).setTitle("Which app runs " + e.title + "?")
                 .setItems(names.toArray(new String[0]), (d, which) -> {
                     if (which == 0) links.edit().remove(key(e)).apply();
                     else links.edit().putString(key(e), state.apps.get(which - 1).packageName).apply();
@@ -229,7 +229,7 @@ final class LibraryScreen extends Screen {
             apply(p, app);
             return;
         }
-        new AlertDialog.Builder(a).setTitle("Apply " + p.name + "?")
+        Ui.dialog(a).setTitle("Apply " + p.name + "?")
                 .setMessage("This preset includes:\n" + risks + "\nIt can change heat, battery drain or other apps. Revert All puts settings back.")
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Apply", (d, w) -> apply(p, app)).show();
@@ -253,7 +253,7 @@ final class LibraryScreen extends Screen {
             if (failures.length() == 0) {
                 a.toast(p.name + " applied: " + done + " change(s)");
             } else {
-                new AlertDialog.Builder(a).setTitle(Optimizer.summary(p.name, list, "applied"))
+                Ui.dialog(a).setTitle(Optimizer.summary(p.name, list, "applied"))
                         .setMessage(failures).setPositiveButton("Close", null).show();
             }
             refresh();

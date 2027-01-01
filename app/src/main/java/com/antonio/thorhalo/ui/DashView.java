@@ -2,7 +2,9 @@ package com.antonio.thorhalo.ui;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -11,11 +13,14 @@ import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.os.SystemClock;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
 import com.antonio.thorhalo.hud.DashActions;
 import com.antonio.thorhalo.hud.DashState;
+import com.antonio.thorhalo.theme.Theme;
+import com.antonio.thorhalo.theme.Themes;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashSet;
@@ -31,8 +36,6 @@ public final class DashView extends View {
     private static final int HOME = 0, MODE = 1, TASKS = 2, PRESETS = 3, STATS = 4, EDIT = 5;
     private static final String[] NAV = {"Mode", "Tasks", "Home", "Presets", "Stats", "Edit"};
     private static final int[] NAV_PAGE = {MODE, TASKS, HOME, PRESETS, STATS, EDIT};
-    private static final int WHITE = 0xFFFFFFFF, PAPER = Ui.PAPER, SOFT = 0xFFD6D3CC, DIM = 0xFFBDBAB3,
-            INK = Ui.INK;
     private static final float M = 32, GAP = 28, NAV_H = 176, TOP = 84;
     private static final long CONFIRM_MS = 3000, SAMPLE_MS = 900;
     private static final int HISTORY = 60;
@@ -89,11 +92,23 @@ public final class DashView extends View {
     private float scroll, maxScroll;
     private String confirmKey;
     private boolean locked, fahrenheit, spanish;
-    private int theme;
-    private static final String[] THEMES = {"Angel", "Rose", "Sky", "Gold", "Night"};
-    /** Red, green and blue scale for each theme. */
-    private static final float[][] TINTS = {{1, 1, 1}, {1, .80f, .88f}, {.78f, .90f, 1}, {1, .90f, .68f},
-            {.62f, .62f, .68f}};
+    private Theme theme;
+    /**
+     * Colour roles. hi: strong writing. paper: plain writing. soft, dim: quieter writing. solid: filled
+     * controls, with ink on top. lively: gauges and glows. line, deco: tints, used with their own alpha.
+     */
+    private int hi, paper, soft, dim, solid, ink, lively, line, deco, alert, onAlert;
+    private Bitmap background;
+    private Theme backgroundTheme;
+    /** Kept in a field: SharedPreferences only holds its listeners weakly. */
+    private final SharedPreferences.OnSharedPreferenceChangeListener lookChanged = (sp, key) -> {
+        applyTheme();
+        invalidate();
+    };
+    private static final int PER_PAGE = 12;
+    private int themePage, themeCursor;
+    /** True once a gamepad or keyboard has moved the cursor in the theme picker. */
+    private boolean themeKeys;
     private long lockDown;
     /** 0..1 as the whole dashboard comes in or leaves; 1 is settled. */
     private float arrive = 1;
@@ -113,26 +128,226 @@ public final class DashView extends View {
         hidden = new HashSet<>(prefs.getStringSet("hidden", new HashSet<>()));
         fahrenheit = prefs.getBoolean("f", false);
         spanish = prefs.getBoolean("es", false);
-        theme = Math.max(0, Math.min(THEMES.length - 1, prefs.getInt("theme", 0)));
+        migrateTheme(c);
+        applyTheme();
         page = Math.max(HOME, Math.min(EDIT, prefs.getInt("page", HOME)));
-        tint();
         display = Ui.display(c);
         scriptFace = Ui.script(c);
         setClickable(true);
+        setFocusable(true);
+        setDefaultFocusHighlightEnabled(false);
         describe();
     }
 
-    /** A theme tints the whole panel through its layer. */
-    private void tint() {
-        if (theme == 0) {
-            setLayerType(LAYER_TYPE_NONE, null);
+    // ---------------------------------------------------------------- theme
+
+    /** The old colour-filter tints (1..4) become the themes that took their place. */
+    private void migrateTheme(Context c) {
+        if (!prefs.contains("theme")) return;
+        int old = prefs.getInt("theme", 0);
+        prefs.edit().remove("theme").apply();
+        String[] ids = {"rose", "sky", "gold", "night"};
+        // A choice already made in the app wins.
+        if (old < 1 || old > ids.length || c.getSharedPreferences("look", Context.MODE_PRIVATE).contains("theme"))
+            return;
+        for (Theme t : Themes.all()) if (t.id.equals(ids[old - 1])) Themes.choose(c, t);
+    }
+
+    private void applyTheme() {
+        theme = Themes.current(getContext());
+        if (theme.art == null) {
+            // The original Angel look, exactly.
+            hi = lively = 0xFFFFFFFF;
+            paper = solid = 0xFFF1EFEA;
+            soft = 0xFFD6D3CC;
+            dim = 0xFFBDBAB3;
+            ink = 0xFF0B0B0D;
+            line = 0xFFFFFF;
+            deco = 0xF1EFEA;
+            alert = 0xFFFFB4A8;
+            onAlert = ink;
+        } else {
+            hi = paper = theme.text;
+            soft = dim = theme.muted;
+            solid = lively = 0xFF000000 | theme.accent;
+            ink = on(solid);
+            line = theme.text & 0xFFFFFF;
+            deco = theme.accent & 0xFFFFFF;
+            alert = 0xFF000000 | theme.alert;
+            onAlert = on(alert);
+        }
+    }
+
+    /** Dark or white writing, whichever stands out more on the colour. */
+    private static int on(int color) {
+        return Color.luminance(color) > 0.18f ? 0xFF0B0B0D : 0xFFFFFFFF;
+    }
+
+    private static int alpha(int a, int color) {
+        return (a << 24) | (color & 0xFFFFFF);
+    }
+
+    @Override protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        getContext().getSharedPreferences("look", Context.MODE_PRIVATE)
+                .registerOnSharedPreferenceChangeListener(lookChanged);
+        applyTheme();
+        invalidate();
+    }
+
+    @Override protected void onDetachedFromWindow() {
+        getContext().getSharedPreferences("look", Context.MODE_PRIVATE)
+                .unregisterOnSharedPreferenceChangeListener(lookChanged);
+        background = null;
+        super.onDetachedFromWindow();
+    }
+
+    private void drawBackground(Canvas c, int vw, int vh) {
+        if (theme.art == null) {
+            background = null;
+            backdrop.setBounds(0, 0, vw, vh);
+            backdrop.draw(c);
+            c.drawColor(0x66060608);
             return;
         }
-        android.graphics.ColorMatrix m = new android.graphics.ColorMatrix();
-        m.setScale(TINTS[theme][0], TINTS[theme][1], TINTS[theme][2], 1);
-        Paint layer = new Paint();
-        layer.setColorFilter(new android.graphics.ColorMatrixColorFilter(m));
-        setLayerType(LAYER_TYPE_HARDWARE, layer);
+        if (background == null || backgroundTheme != theme || background.getWidth() != vw
+                || background.getHeight() != vh) {
+            background = Bitmap.createBitmap(vw, vh, Bitmap.Config.ARGB_8888);
+            backgroundTheme = theme;
+            Canvas b = new Canvas(background);
+            b.drawColor(0xFF000000 | theme.ink);
+            Paint art = new Paint(Paint.ANTI_ALIAS_FLAG);
+            art.setShader(new RadialGradient(vw * 0.82f, vh * 0.2f, Math.max(vw, vh) * 0.6f,
+                    alpha(0x66, theme.glow), alpha(0, theme.glow), Shader.TileMode.CLAMP));
+            b.drawRect(0, 0, vw, vh, art);
+            theme.art.draw(b, vw, vh, new Paint(Paint.ANTI_ALIAS_FLAG));
+        }
+        c.drawBitmap(background, 0, 0, null);
+    }
+
+    // ---------------------------------------------------------------- theme picker
+
+    private void openThemes() {
+        int i = Math.max(0, Themes.all().indexOf(theme));
+        themeCursor = i;
+        themePage = i / PER_PAGE;
+        themeKeys = false;
+        requestFocus();
+        openPopup("themes");
+    }
+
+    private void turnThemes(int by) {
+        int pages = (Themes.all().size() + PER_PAGE - 1) / PER_PAGE;
+        themePage = (themePage + by + pages) % pages;
+        themeCursor = themePage * PER_PAGE;
+        forgetTargets();
+        invalidate();
+    }
+
+    private void pick(Theme t) {
+        closePopup();
+        Themes.choose(getContext(), t);
+        applyTheme();
+        invalidate();
+    }
+
+    private void themePicker(Canvas c) {
+        List<Theme> all = Themes.all();
+        int pages = (all.size() + PER_PAGE - 1) / PER_PAGE;
+        themePage = Math.max(0, Math.min(themePage, pages - 1));
+
+        fill(Math.round(0xB0 * clamp(popupIn)) << 24);
+        c.drawRect(0, 0, w, h, p);
+        hit("popupOut", new RectF(0, 0, w, h), this::closePopup);
+        RectF card = new RectF((w - 1176) / 2, (h - 1016) / 2, (w + 1176) / 2, (h + 1016) / 2);
+        hit("popupCard", card, () -> { });
+
+        int layer = c.saveLayerAlpha(0, 0, w, h, Math.round(255 * clamp(popupIn)));
+        popupBase(c, card);
+        text(c, spanish ? "Temas" : "Themes", w / 2, card.top + 82, 48, hi, display, Paint.Align.CENTER);
+
+        float gap = 18, cw = (card.width() - 56 - gap * 3) / 4, ch = 226;
+        for (int i = themePage * PER_PAGE; i < Math.min(all.size(), (themePage + 1) * PER_PAGE); i++) {
+            final Theme t = all.get(i);
+            int k = i - themePage * PER_PAGE;
+            float x = card.left + 28 + (k % 4) * (cw + gap), y = card.top + 120 + (k / 4) * (ch + gap);
+            RectF r = new RectF(x, y, x + cw, y + ch);
+            swatch(c, r, t);
+            if (t == theme) {
+                stroke(lively, 7);
+                c.drawRoundRect(r, 30, 30, p);
+            }
+            if (themeKeys && i == themeCursor) {
+                stroke(hi, 4);
+                c.drawRoundRect(r.left - 9, r.top - 9, r.right + 9, r.bottom + 9, 38, 38, p);
+            }
+            hit("theme:" + t.id, r, () -> pick(t));
+        }
+
+        float y = card.bottom - 118;
+        RectF prev = new RectF(card.left + 28, y, card.left + 268, y + 90);
+        RectF next = new RectF(card.right - 268, y, card.right - 28, y + 90);
+        button(c, prev, "◀", false);
+        button(c, next, "▶", false);
+        hit("themePrev", prev, () -> turnThemes(-1));
+        hit("themeNext", next, () -> turnThemes(1));
+        text(c, (themePage + 1) + " / " + pages, w / 2, y + 56, 32, soft, serif, Paint.Align.CENTER);
+        c.restoreToCount(layer);
+    }
+
+    /** A small picture of a theme in its own colours: background, glow, a card and its name. */
+    private void swatch(Canvas c, RectF r, Theme t) {
+        fill(0xFF000000 | t.ink);
+        c.drawRoundRect(r, 30, 30, p);
+        fill(0xFFFFFFFF);
+        p.setShader(new RadialGradient(r.right - 40, r.top + 30, r.width() * 0.75f,
+                alpha(0x88, t.glow), alpha(0, t.glow), Shader.TileMode.CLAMP));
+        c.drawRoundRect(r, 30, 30, p);
+        RectF card = new RectF(r.left + 20, r.top + 22, r.right - 20, r.top + 128);
+        fill(0xFFFFFFFF);
+        p.setShader(new LinearGradient(0, card.top, 0, card.bottom, t.cardTop, t.cardBottom,
+                Shader.TileMode.CLAMP));
+        c.drawRoundRect(card, 22, 22, p);
+        p.setShader(null);
+        stroke(t.edge, 2);
+        c.drawRoundRect(card, 22, 22, p);
+        circle(c, card.left + 46, card.centerY(), 27, 0xFF000000 | t.accent);
+        line(c, card.left + 90, card.centerY() - 14, card.right - 24, card.centerY() - 14, 10, t.text);
+        line(c, card.left + 90, card.centerY() + 16, card.right - 64, card.centerY() + 16, 10, t.muted);
+        text(c, ellipsize(t.name, 30, serifBold, r.width() - 24), r.centerX(), r.bottom - 38, 30, t.text,
+                serifBold, Paint.Align.CENTER);
+        stroke(alpha(0x70, line), 1.5f);
+        c.drawRoundRect(r, 30, 30, p);
+    }
+
+    /** Gamepad and keyboard control of the picker, where the window can take keys. */
+    @Override public boolean onKeyDown(int key, KeyEvent e) {
+        if (!"themes".equals(popup) || locked) return super.onKeyDown(key, e);
+        int count = Themes.all().size(), move = 0;
+        switch (key) {
+            case KeyEvent.KEYCODE_DPAD_LEFT: move = -1; break;
+            case KeyEvent.KEYCODE_DPAD_RIGHT: move = 1; break;
+            case KeyEvent.KEYCODE_DPAD_UP: move = -4; break;
+            case KeyEvent.KEYCODE_DPAD_DOWN: move = 4; break;
+            case KeyEvent.KEYCODE_BUTTON_L1: turnThemes(-1); themeKeys = true; return true;
+            case KeyEvent.KEYCODE_BUTTON_R1: turnThemes(1); themeKeys = true; return true;
+            case KeyEvent.KEYCODE_BUTTON_A:
+            case KeyEvent.KEYCODE_DPAD_CENTER:
+            case KeyEvent.KEYCODE_ENTER:
+                pick(Themes.all().get(Math.max(0, Math.min(count - 1, themeCursor))));
+                return true;
+            case KeyEvent.KEYCODE_BUTTON_B:
+            case KeyEvent.KEYCODE_BACK:
+                closePopup();
+                return true;
+            default:
+                return super.onKeyDown(key, e);
+        }
+        themeKeys = true;
+        themeCursor = Math.max(0, Math.min(count - 1, themeCursor + move));
+        themePage = themeCursor / PER_PAGE;
+        invalidate();
+        return true;
     }
 
     private String tr(String t) {
@@ -240,7 +455,7 @@ public final class DashView extends View {
     /** A halo ring opens from the middle while two wings sweep outwards. */
     private void burst(Canvas c) {
         int alpha = Math.round(90 * clamp(1 - arrive));
-        int color = (alpha << 24) | 0xF1EFEA;
+        int color = (alpha << 24) | deco;
         c.save();
         c.scale(unit, unit);
         float cx = w / 2, cy = h / 2, reach = arrive;
@@ -262,9 +477,7 @@ public final class DashView extends View {
         int whole = c.save();
         c.translate(0, (1 - arrive) * vh);
         c.clipRect(0, 0, vw, vh);
-        backdrop.setBounds(0, 0, vw, vh);
-        backdrop.draw(c);
-        c.drawColor(0x66060608);
+        drawBackground(c, vw, vh);
         c.translate(bars.left, bars.top);
         hits.clear();
         slides.clear();
@@ -293,10 +506,10 @@ public final class DashView extends View {
         if (popup != null) popupMenu(c);
         if (locked) {
             hits.clear();
-            fill(0xB0000000);
+            fill(theme.art == null ? 0xB0000000 : alpha(0xE0, theme.ink));
             c.drawRect(0, 0, w, h, p);
-            text(c, "Panel locked", w / 2, h / 2 - 20, 64, WHITE, display, Paint.Align.CENTER);
-            text(c, "Press and hold to unlock", w / 2, h / 2 + 50, 32, SOFT, serif, Paint.Align.CENTER);
+            text(c, "Panel locked", w / 2, h / 2 - 20, 64, hi, display, Paint.Align.CENTER);
+            text(c, "Press and hold to unlock", w / 2, h / 2 + 50, 32, soft, serif, Paint.Align.CENTER);
         }
         c.restore();
         if (arrive < 1) burst(c);
@@ -305,49 +518,49 @@ public final class DashView extends View {
 
     private void status(Canvas c) {
         String time = android.text.format.DateFormat.getTimeFormat(getContext()).format(new Date());
-        text(c, time, M + 12, 52, 34, PAPER, serif, Paint.Align.LEFT);
+        text(c, time, M + 12, 52, 34, paper, serif, Paint.Align.LEFT);
 
         // close button, far right
         float x = w - M - 24, y = 40;
-        circle(c, x, y, 26, 0x22FFFFFF);
-        ring(c, x, y, 26, 1.5f, 0x77FFFFFF);
-        line(c, x - 9, y - 9, x + 9, y + 9, 3, PAPER);
-        line(c, x + 9, y - 9, x - 9, y + 9, 3, PAPER);
+        circle(c, x, y, 26, alpha(0x22, line));
+        ring(c, x, y, 26, 1.5f, alpha(0x77, line));
+        line(c, x - 9, y - 9, x + 9, y + 9, 3, paper);
+        line(c, x + 9, y - 9, x - 9, y + 9, 3, paper);
         hit("close", new RectF(x - 38, 0, x + 38, 80), actions::close);
 
         float right = x - 56;
         String pct = Float.isNaN(s.batteryPct) ? "\u2014" : Math.round(s.batteryPct) + "%";
-        text(c, pct, right, 52, 30, PAPER, serif, Paint.Align.RIGHT);
+        text(c, pct, right, 52, 30, paper, serif, Paint.Align.RIGHT);
         right -= measure(pct, 30, serif) + 14;
         RectF cell = new RectF(right - 48, 29, right - 6, 51);
-        stroke(PAPER, 2.5f);
+        stroke(paper, 2.5f);
         c.drawRoundRect(cell, 5, 5, p);
-        fill(PAPER);
+        fill(paper);
         c.drawRect(cell.right + 2, 35, cell.right + 6, 45, p);
         if (!Float.isNaN(s.batteryPct)) {
             c.drawRect(cell.left + 4, cell.top + 4,
                     cell.left + 4 + (cell.width() - 8) * clamp(s.batteryPct / 100f), cell.bottom - 4, p);
         }
         right = cell.left - 34;
-        int wifi = s.wifiConnected ? PAPER : 0x55F1EFEA;
+        int wifi = s.wifiConnected ? paper : alpha(0x55, deco);
         for (int i = 1; i <= 3; i++) {
             arc(c, right, 50, i * 8f, 225, 90, 3, wifi);
         }
         circle(c, right, 50, 2.5f, wifi);
-        if (!s.wifiConnected) line(c, right - 17, 29, right + 17, 53, 2.5f, SOFT);
+        if (!s.wifiConnected) line(c, right - 17, 29, right + 17, 53, 2.5f, soft);
         right -= 42;
         String net = Float.isNaN(s.netKBs) ? "\u2014 KB/s" : String.format(Locale.US, "%.1f KB/s", s.netKBs);
-        text(c, net, right, 52, 30, PAPER, serif, Paint.Align.RIGHT);
+        text(c, net, right, 52, 30, paper, serif, Paint.Align.RIGHT);
 
         // winged halo in the middle
         float cx = w / 2;
-        wing(c, cx - 62, 46, 70, -1, 0x66F1EFEA);
-        wing(c, cx + 62, 46, 70, 1, 0x66F1EFEA);
-        stroke(0xCCF1EFEA, 2);
+        wing(c, cx - 62, 46, 70, -1, alpha(0x66, deco));
+        wing(c, cx + 62, 46, 70, 1, alpha(0x66, deco));
+        stroke(alpha(0xCC, deco), 2);
         c.drawOval(cx - 30, 8, cx + 30, 20, p);
-        text(c, "Halo", cx, 58, 46, WHITE, scriptFace, Paint.Align.CENTER);
+        text(c, "Halo", cx, 58, 46, hi, scriptFace, Paint.Align.CENTER);
         if (!s.shizuku) {
-            text(c, "No access", M + 200, 50, 24, DIM, serif, Paint.Align.LEFT);
+            text(c, "No access", M + 200, 50, 24, dim, serif, Paint.Align.LEFT);
         }
     }
 
@@ -359,18 +572,18 @@ public final class DashView extends View {
             float cx = r.left + 12 + cell * (i + 0.5f), cy = r.top + 74;
             boolean on = page == target;
             if (on) {
-                wing(c, cx - 48, cy + 6, 52, -1, 0xCCF1EFEA);
-                wing(c, cx + 48, cy + 6, 52, 1, 0xCCF1EFEA);
+                wing(c, cx - 48, cy + 6, 52, -1, alpha(0xCC, deco));
+                wing(c, cx + 48, cy + 6, 52, 1, alpha(0xCC, deco));
             }
             orb(c, cx, cy, 46, on);
-            navIcon(c, i, cx, cy, on ? INK : WHITE);
+            navIcon(c, i, cx, cy, on ? ink : hi);
             if (on) {
-                stroke(WHITE, 3);
+                stroke(lively, 3);
                 c.drawOval(cx - 34, r.top + 9, cx + 34, r.top + 23, p);
-                fill(WHITE);
+                fill(lively);
                 Ui.star(c, p, cx + 50, r.top + 24, 10);
             }
-            text(c, NAV[i], cx, r.top + 155, 27, on ? WHITE : SOFT, on ? serifBold : serif, Paint.Align.CENTER);
+            text(c, NAV[i], cx, r.top + 155, 27, on ? hi : soft, on ? serifBold : serif, Paint.Align.CENTER);
             hit("nav" + i, new RectF(cx - cell / 2, r.top, cx + cell / 2, r.bottom), () -> show(target));
         }
     }
@@ -412,16 +625,16 @@ public final class DashView extends View {
         float cx = r.centerX();
         String mode = s.hz > 0 ? s.hz + " HZ MODE" : "HZ MODE";
         RectF pill = new RectF(cx - 130, r.top + 30, cx + 130, r.top + 96);
-        p.setShadowLayer(18, 0, 0, 0x99FFFFFF);
-        fill(PAPER);
+        p.setShadowLayer(18, 0, 0, alpha(0x99, lively));
+        fill(solid);
         c.drawRoundRect(pill, 33, 33, p);
         p.clearShadowLayer();
-        text(c, mode, cx, pill.centerY() + 10, 29, INK, serifBold, Paint.Align.CENTER);
+        text(c, mode, cx, pill.centerY() + 10, 29, ink, serifBold, Paint.Align.CENTER);
         hit("hz", new RectF(pill.left - 10, pill.top - 12, pill.right + 10, pill.bottom + 12), actions::toggleHz);
 
         float mid = r.top + 96 + (r.height() - 96) * 0.42f;
-        wing(c, cx - 62, mid + 30, 122, -1, 0x30F1EFEA);
-        wing(c, cx + 62, mid + 30, 122, 1, 0x30F1EFEA);
+        wing(c, cx - 62, mid + 30, 122, -1, alpha(0x30, deco));
+        wing(c, cx + 62, mid + 30, 122, 1, alpha(0x30, deco));
         // Frame gen multiplier is remembered per game. Generated frames can't be told apart on screen,
         // so the real rate is the shown rate divided by it.
         final String genKey = "gen_" + (s.gameName == null ? "" : s.gameName);
@@ -429,24 +642,24 @@ public final class DashView extends View {
         final boolean real = gen > 1 && !prefs.getBoolean("with_gen", false);
         float divide = real ? gen : 1;
         RectF genPill = new RectF(cx - 130, r.top + 108, cx + 130, r.top + 160);
-        stroke(0x99FFFFFF, 2);
+        stroke(alpha(0x99, line), 2);
         c.drawRoundRect(genPill, 26, 26, p);
         text(c, gen > 1 ? "FRAME GEN \u00D7" + gen : "FRAME GEN OFF", cx, genPill.centerY() + 8, 22,
-                gen > 1 ? WHITE : SOFT, serifBold, Paint.Align.CENTER);
+                gen > 1 ? hi : soft, serifBold, Paint.Align.CENTER);
         hit("gen", genPill, () -> prefs.edit().putInt(genKey, gen >= 4 ? 1 : gen + 1).apply());
         if (gen > 1) hit("view", new RectF(r.left, genPill.bottom + 8, r.right, r.bottom),
                 () -> prefs.edit().putBoolean("with_gen", real).apply());
         mid += 24;
         String value = number(s.fps / divide, 0);
-        p.setShadowLayer(28, 0, 0, 0xAAFFFFFF);
-        heavy(c, value, cx, mid + 66, fit(value, 196, 250, serif), WHITE, 4);
+        p.setShadowLayer(28, 0, 0, alpha(0xAA, lively));
+        heavy(c, value, cx, mid + 66, fit(value, 196, 250, serif), hi, 4);
         p.clearShadowLayer();
-        text(c, gen <= 1 ? "CURRENT FPS" : real ? "REAL FPS (EST.)" : "WITH FRAME GEN", cx, r.bottom - 86, 28, PAPER, serif, Paint.Align.CENTER);
+        text(c, gen <= 1 ? "CURRENT FPS" : real ? "REAL FPS (EST.)" : "WITH FRAME GEN", cx, r.bottom - 86, 28, paper, serif, Paint.Align.CENTER);
         String under = "1% LOW  " + number(s.low / divide, 0);
         if (gen > 1) under += real ? "  \u00B7  SHOWN " + number(s.fps, 0)
                 : "  \u00B7  REAL " + number(s.fps / gen, 0);
-        text(c, under, cx, r.bottom - 40, gen > 1 ? 22 : 25, DIM, serif, Paint.Align.CENTER);
-        fill(0x99F1EFEA);
+        text(c, under, cx, r.bottom - 40, gen > 1 ? 22 : 25, dim, serif, Paint.Align.CENTER);
+        fill(alpha(0x99, deco));
         Ui.star(c, p, r.right - 38, r.top + 140, 14);
         Ui.star(c, p, r.left + 36, r.bottom - 130, 9);
     }
@@ -488,7 +701,7 @@ public final class DashView extends View {
         tilePage = Math.max(0, Math.min(tilePage, pages - 1));
         if (tiles.isEmpty()) {
             text(c, s.tiles.isEmpty() ? "No quick toggles available" : "All toggles hidden \u2014 see Edit",
-                    r.centerX(), r.centerY(), 28, SOFT, serif, Paint.Align.CENTER);
+                    r.centerX(), r.centerY(), 28, soft, serif, Paint.Align.CENTER);
             return;
         }
         float cellW = (r.width() - 24) / 4, rowH = (r.height() - 56) / 2;
@@ -512,9 +725,9 @@ public final class DashView extends View {
             for (int i = 0; i < pages; i++, x += 44) {
                 final int n = i;
                 if (i == tilePage) {
-                    circle(c, x, r.bottom - 24, 13, 0x44FFFFFF);
+                    circle(c, x, r.bottom - 24, 13, alpha(0x44, line));
                 }
-                circle(c, x, r.bottom - 24, 7, i == tilePage ? WHITE : 0x66FFFFFF);
+                circle(c, x, r.bottom - 24, 7, i == tilePage ? hi : alpha(0x66, line));
                 hit("dot" + i, new RectF(x - 22, r.bottom - 46, x + 22, r.bottom), () -> turnTo(n, r.width()));
             }
         }
@@ -542,8 +755,8 @@ public final class DashView extends View {
             float top = r.top + 14 + rowH * (k / 4);
             float cy = top + radius + 12;
             orb(c, cx, cy, radius, t.on);
-            tileIcon(c, t.id, cx, cy, radius * 0.48f, t.on ? INK : WHITE);
-            label(c, t.label, cx, cy + radius + 32, cellW - 14, 24, t.on ? WHITE : SOFT);
+            tileIcon(c, t.id, cx, cy, radius * 0.48f, t.on ? ink : hi);
+            label(c, t.label, cx, cy + radius + 32, cellW - 14, 24, t.on ? hi : soft);
             final String id = t.id;
             hit("tile:" + id, new RectF(cx - cellW / 2 + 4, top, cx + cellW / 2 - 4, top + rowH),
                     () -> {
@@ -560,28 +773,28 @@ public final class DashView extends View {
         glass(c, r, 36);
         float cx = r.centerX();
         float iy = r.top + r.height() * 0.27f;
-        if (fan) fanIcon(c, cx - 38, iy, 20, WHITE);
-        else thermometer(c, cx - 42, iy, 20, WHITE);
-        text(c, title, cx - 8, iy + 9, 26, SOFT, serif, Paint.Align.LEFT);
-        heavy(c, value, cx, r.top + r.height() * 0.72f, fit(value, 58, r.width() - 26, serif), WHITE, 1.6f);
+        if (fan) fanIcon(c, cx - 38, iy, 20, hi);
+        else thermometer(c, cx - 42, iy, 20, hi);
+        text(c, title, cx - 8, iy + 9, 26, soft, serif, Paint.Align.LEFT);
+        heavy(c, value, cx, r.top + r.height() * 0.72f, fit(value, 58, r.width() - 26, serif), hi, 1.6f);
         String foot = fan ? "tap to change" : "CPU";
-        text(c, foot, cx, r.bottom - 26, 21, DIM, serif, Paint.Align.CENTER);
+        text(c, foot, cx, r.bottom - 26, 21, dim, serif, Paint.Align.CENTER);
     }
 
     private void gauge(Canvas c, float cx, float cy, float r, String name, String value, String unitName,
             float fraction) {
-        ring(c, cx, cy, r, 6, 0x33FFFFFF);
+        ring(c, cx, cy, r, 6, alpha(0x33, line));
         float f = Float.isNaN(fraction) ? 0 : clamp(fraction);
         if (f > 0) {
-            p.setShadowLayer(12, 0, 0, 0xCCFFFFFF);
-            arc(c, cx, cy, r, -90, 360 * f, 7, WHITE);
+            p.setShadowLayer(12, 0, 0, alpha(0xCC, lively));
+            arc(c, cx, cy, r, -90, 360 * f, 7, lively);
             p.clearShadowLayer();
         }
-        fill(WHITE);
+        fill(lively);
         Ui.star(c, p, cx, cy - r, 11);
-        text(c, name, cx, cy - 27, 22, SOFT, serif, Paint.Align.CENTER);
-        heavy(c, value, cx, cy + 15, fit(value, 44, r * 1.6f, serif), WHITE, 1.3f);
-        text(c, unitName, cx, cy + 43, 20, DIM, serif, Paint.Align.CENTER);
+        text(c, name, cx, cy - 27, 22, soft, serif, Paint.Align.CENTER);
+        heavy(c, value, cx, cy + 15, fit(value, 44, r * 1.6f, serif), hi, 1.3f);
+        text(c, unitName, cx, cy + 43, 20, dim, serif, Paint.Align.CENTER);
     }
 
     // ---------------------------------------------------------------- popup menus
@@ -592,6 +805,7 @@ public final class DashView extends View {
             case "controller": return "Handle Style";
             case "focus": return "Focus Mode";
             case "fan": return "Fan Mode";
+            case "themes": return "Themes";
             default: return null;
         }
     }
@@ -625,6 +839,10 @@ public final class DashView extends View {
     private void popupMenu(Canvas c) {
         forgetTargets();
         final String id = popup;
+        if (id.equals("themes")) {
+            themePicker(c);
+            return;
+        }
         String[] names;
         int[] values;
         int current;
@@ -660,13 +878,8 @@ public final class DashView extends View {
         int layer = c.saveLayerAlpha(0, 0, w, h, alpha);
         float scale = 0.9f + 0.1f * popupIn;
         c.scale(scale, scale, w / 2, h / 2);
-        fill(0xFA0E0E12);
-        c.drawRoundRect(card, 48, 48, p);
-        glass(c, card, 48);
-        fill(PAPER);
-        Ui.star(c, p, card.left + 52, card.top + 66, 14);
-        Ui.star(c, p, card.right - 52, card.top + 66, 14);
-        text(c, popupTitle(id), w / 2, card.top + 82, 48, WHITE, display, Paint.Align.CENTER);
+        popupBase(c, card);
+        text(c, popupTitle(id), w / 2, card.top + 82, 48, hi, display, Paint.Align.CENTER);
 
         for (int i = 0; i < names.length; i++) {
             final int value = values[i];
@@ -678,25 +891,25 @@ public final class DashView extends View {
             RectF r = new RectF(card.left + 28, y, card.right - 28, y + row);
             panel(c, r, 34);
             if (asking) {
-                stroke(Ui.ALERT, 4);
+                stroke(alert, 4);
                 c.drawRoundRect(r, 34, 34, p);
             }
             float ix = r.left + 70, iy = r.centerY();
             orb(c, ix, iy, 44, on);
-            popupIcon(c, id, value, ix, iy, on ? INK : WHITE);
+            popupIcon(c, id, value, ix, iy, on ? ink : hi);
             float x = r.left + 140;
             if (asking) {
-                text(c, "Tap again to confirm", x, iy - 2, 34, Ui.ALERT, serifBold, Paint.Align.LEFT);
-                text(c, id.equals("fan") ? "No cooling \u2014 the device can overheat" : "Turns off the built-in gamepad", x, iy + 34, 23, SOFT, serif, Paint.Align.LEFT);
+                text(c, "Tap again to confirm", x, iy - 2, 34, alert, serifBold, Paint.Align.LEFT);
+                text(c, id.equals("fan") ? "No cooling \u2014 the device can overheat" : "Turns off the built-in gamepad", x, iy + 34, 23, soft, serif, Paint.Align.LEFT);
             } else {
-                text(c, names[i], x, iy + 12, 36, on ? WHITE : SOFT, on ? serifBold : serif, Paint.Align.LEFT);
+                text(c, names[i], x, iy + 12, 36, on ? hi : soft, on ? serifBold : serif, Paint.Align.LEFT);
             }
             float dx = r.right - 56;
-            ring(c, dx, iy, 20, 2, 0x88FFFFFF);
+            ring(c, dx, iy, 20, 2, alpha(0x88, line));
             if (on) {
-                circle(c, dx, iy, 20, PAPER);
-                line(c, dx - 9, iy + 1, dx - 2, iy + 8, 4, INK);
-                line(c, dx - 2, iy + 8, dx + 10, iy - 7, 4, INK);
+                circle(c, dx, iy, 20, solid);
+                line(c, dx - 9, iy + 1, dx - 2, iy + 8, 4, ink);
+                line(c, dx - 2, iy + 8, dx + 10, iy - 7, 4, ink);
             }
             hit("choose:" + id + ":" + value, r, () -> {
                 if (risky && !confirming("popup:" + id)) {
@@ -708,6 +921,16 @@ public final class DashView extends View {
             });
         }
         c.restoreToCount(layer);
+    }
+
+    /** The solid card behind a popup, with its two corner stars. */
+    private void popupBase(Canvas c, RectF card) {
+        fill(theme.art == null ? 0xFA0E0E12 : alpha(0xFA, theme.ink));
+        c.drawRoundRect(card, 48, 48, p);
+        glass(c, card, 48);
+        fill(solid);
+        Ui.star(c, p, card.left + 52, card.top + 66, 14);
+        Ui.star(c, p, card.right - 52, card.top + 66, 14);
     }
 
     private void popupIcon(Canvas c, String id, int value, float x, float y, int color) {
@@ -761,14 +984,14 @@ public final class DashView extends View {
             boolean on = i < 3 && s.screenMode == i;
             boolean asking = i == 1 && confirming("top");
             orb(c, cx, cy, 62, on);
-            screensIcon(c, i, cx, cy, on ? INK : WHITE);
+            screensIcon(c, i, cx, cy, on ? ink : hi);
             if (on) {
-                stroke(WHITE, 3);
+                stroke(lively, 3);
                 c.drawOval(cx - 46, top.top + 18, cx + 46, top.top + 36, p);
             }
-            if (asking) ring(c, cx, cy, 72, 4, Ui.ALERT);
+            if (asking) ring(c, cx, cy, 72, 4, alert);
             text(c, asking ? "Tap to confirm" : names[i], cx, top.top + 214, 28,
-                    asking ? Ui.ALERT : on ? WHITE : SOFT, on || asking ? serifBold : serif, Paint.Align.CENTER);
+                    asking ? alert : on ? hi : soft, on || asking ? serifBold : serif, Paint.Align.CENTER);
             final int n = i;
             hit("screen" + i, new RectF(cx - cell / 2, top.top, cx + cell / 2, top.bottom), () -> {
                 if (n == 3) actions.swapScreens();
@@ -794,9 +1017,9 @@ public final class DashView extends View {
 
     private void sliderCard(Canvas c, RectF r, String title, int[] which, String[] names) {
         glass(c, r, 44);
-        fill(PAPER);
+        fill(paper);
         Ui.star(c, p, r.left + 40, r.top + 46, 14);
-        text(c, title, r.left + 66, r.top + 58, 36, WHITE, display, Paint.Align.LEFT);
+        text(c, title, r.left + 66, r.top + 58, 36, hi, display, Paint.Align.LEFT);
         // Four rows in both cards, so Both, Top and Bottom line up side by side.
         float row = (r.height() - 92) / 4;
         for (int i = 0; i < which.length; i++) {
@@ -808,33 +1031,33 @@ public final class DashView extends View {
             boolean both = id == DashActions.BOTH_BRIGHTNESS || id == DashActions.BOTH_VOLUME;
             String name = both ? "Both" : names[i];
             float base = cy + (off ? 0 : both ? -2 : 9);
-            text(c, name, r.left + 28, base, 27, off ? DIM : PAPER, both ? serifBold : serif, Paint.Align.LEFT);
-            if (off) text(c, "unavailable", r.left + 28, cy + 27, 20, DIM, serif, Paint.Align.LEFT);
-            else if (both) text(c, "screens", r.left + 28, cy + 25, 22, SOFT, serif, Paint.Align.LEFT);
-            fill(off ? 0x14FFFFFF : 0x30FFFFFF);
+            text(c, name, r.left + 28, base, 27, off ? dim : paper, both ? serifBold : serif, Paint.Align.LEFT);
+            if (off) text(c, "unavailable", r.left + 28, cy + 27, 20, dim, serif, Paint.Align.LEFT);
+            else if (both) text(c, "screens", r.left + 28, cy + 25, 22, soft, serif, Paint.Align.LEFT);
+            fill(off ? alpha(0x14, line) : alpha(0x30, line));
             c.drawRoundRect(track, 36, 36, p);
             float fillX = track.left;
             if (!off) {
                 fillX = track.left + 76 + (track.width() - 76) * clamp(value);
-                p.setShadowLayer(16, 0, 0, 0x88FFFFFF);
-                fill(0xFFE9E6DF);
+                p.setShadowLayer(16, 0, 0, alpha(0x88, lively));
+                fill(theme.art == null ? 0xFFE9E6DF : solid);
                 c.drawRoundRect(track.left, track.top, fillX, track.bottom, 36, 36, p);
                 p.clearShadowLayer();
                 slides.add(new Slide(id, track));
             }
-            stroke(off ? 0x33FFFFFF : 0x88FFFFFF, 1.5f);
+            stroke(off ? alpha(0x33, line) : alpha(0x88, line), 1.5f);
             c.drawRoundRect(track, 36, 36, p);
-            int ink = off ? DIM : INK;
+            int mark = off ? dim : ink;
             float ix = track.left + 38;
-            if (id == DashActions.STICK_LED) stickIcon(c, ix, cy, 17, ink);
-            else if (id == DashActions.FAN_SPEED_SLIDER) fanIcon(c, ix, cy, 17, ink);
+            if (id == DashActions.STICK_LED) stickIcon(c, ix, cy, 17, mark);
+            else if (id == DashActions.FAN_SPEED_SLIDER) fanIcon(c, ix, cy, 17, mark);
             else if (id == DashActions.TOP_VOLUME || id == DashActions.BOTTOM_VOLUME
-                    || id == DashActions.BOTH_VOLUME) speakerIcon(c, ix, cy, 17, ink);
-            else sunIcon(c, ix, cy, 17, ink);
+                    || id == DashActions.BOTH_VOLUME) speakerIcon(c, ix, cy, 17, mark);
+            else sunIcon(c, ix, cy, 17, mark);
             if (!off) {
                 boolean inside = fillX > track.right - 110;
                 text(c, Math.round(clamp(value) * 100) + "%", track.right - 24, cy + 9, 26,
-                        inside ? INK : PAPER, serifBold, Paint.Align.RIGHT);
+                        inside ? ink : paper, serifBold, Paint.Align.RIGHT);
             }
         }
     }
@@ -873,7 +1096,7 @@ public final class DashView extends View {
         RectF view = new RectF(a.left + 24, a.top + 100, a.right - 24, a.bottom - 20);
         if (s.tasks.isEmpty()) {
             text(c, s.shizuku ? "Nothing else is running" : "Tasks need access", a.centerX(), a.centerY(),
-                    34, SOFT, display, Paint.Align.CENTER);
+                    34, soft, display, Paint.Align.CENTER);
             return;
         }
         float row = 128;
@@ -887,12 +1110,12 @@ public final class DashView extends View {
             String name = t.label == null ? t.pkg : t.label;
             String initial = name == null || name.isEmpty() ? "?" : name.substring(0, 1).toUpperCase(Locale.ROOT);
             orb(c, item.left + 62, item.centerY(), 36, false);
-            text(c, initial, item.left + 62, item.centerY() + 14, 42, WHITE, display, Paint.Align.CENTER);
+            text(c, initial, item.left + 62, item.centerY() + 14, 42, hi, display, Paint.Align.CENTER);
             float room = item.width() - 122 - 420;
-            text(c, ellipsize(name, 34, serif, room), item.left + 122, item.centerY() - 4, 34, WHITE, serif,
+            text(c, ellipsize(name, 34, serif, room), item.left + 122, item.centerY() - 4, 34, hi, serif,
                     Paint.Align.LEFT);
             text(c, t.display == 0 ? "Top screen" : "Bottom screen", item.left + 122, item.centerY() + 34, 23,
-                    DIM, serif, Paint.Align.LEFT);
+                    dim, serif, Paint.Align.LEFT);
             boolean asking = confirming("task" + t.id);
             RectF close = new RectF(item.right - 204, item.top + 22, item.right - 24, item.bottom - 22);
             RectF move = new RectF(close.left - 190, close.top, close.left - 24, close.bottom);
@@ -913,13 +1136,13 @@ public final class DashView extends View {
         RectF head = new RectF(a.left, a.top, a.right, a.top + 188);
         glass(c, head, 44);
         boolean running = s.gameName != null;
-        text(c, running ? "PRESET SESSION FOR" : "PRESETS", head.centerX(), head.top + 56, 26, SOFT, serif,
+        text(c, running ? "PRESET SESSION FOR" : "PRESETS", head.centerX(), head.top + 56, 26, soft, serif,
                 Paint.Align.CENTER);
         String name = running ? s.gameName : "No preset session running";
-        text(c, ellipsize(name, 58, display, head.width() - 320), head.centerX(), head.top + 134, 58, WHITE,
+        text(c, ellipsize(name, 58, display, head.width() - 320), head.centerX(), head.top + 134, 58, hi,
                 display, Paint.Align.CENTER);
-        wing(c, head.left + 130, head.centerY() + 26, 100, -1, 0x55F1EFEA);
-        wing(c, head.right - 130, head.centerY() + 26, 100, 1, 0x55F1EFEA);
+        wing(c, head.left + 130, head.centerY() + 26, 100, -1, alpha(0x55, deco));
+        wing(c, head.right - 130, head.centerY() + 26, 100, 1, alpha(0x55, deco));
 
         String[] titles = {"Cool", "Balanced", "Max", "Revert"};
         String[] notes = {"60 Hz, 70% render, quiet fan", "60\u2013120 Hz, 80% render", "Holds 120 Hz, High mode", "Put settings back"};
@@ -931,18 +1154,18 @@ public final class DashView extends View {
             glass(c, r, 44);
             float ix = r.left + 100, iy = r.centerY();
             orb(c, ix, iy, 58, false);
-            presetIcon(c, i, ix, iy, 28, WHITE);
-            text(c, titles[i], r.left + 190, iy + 4, 60, WHITE, display, Paint.Align.LEFT);
-            text(c, notes[i], r.left + 192, iy + 50, 25, SOFT, serif, Paint.Align.LEFT);
-            fill(0x99F1EFEA);
+            presetIcon(c, i, ix, iy, 28, hi);
+            text(c, titles[i], r.left + 190, iy + 4, 60, hi, display, Paint.Align.LEFT);
+            text(c, notes[i], r.left + 192, iy + 50, 25, soft, serif, Paint.Align.LEFT);
+            fill(alpha(0x99, deco));
             Ui.star(c, p, r.right - 40, r.top + 42, 14);
             final String id = ids[i];
             hit("preset" + i, r, () -> actions.preset(id));
         }
         RectF rest = new RectF(a.left, a.bottom - 130, a.right, a.bottom);
         glass(c, rest, 44);
-        text(c, "Rest & cool down", rest.centerX(), rest.top + 66, 52, WHITE, display, Paint.Align.CENTER);
-        text(c, "10 minute break, fan on Sport, screen dimmed, or sleep", rest.centerX(), rest.top + 108, 25, SOFT,
+        text(c, "Rest & cool down", rest.centerX(), rest.top + 66, 52, hi, display, Paint.Align.CENTER);
+        text(c, "10 minute break, fan on Sport, screen dimmed, or sleep", rest.centerX(), rest.top + 108, 25, soft,
                 serif, Paint.Align.CENTER);
         hit("rest", rest, () -> actions.preset("rest"));
     }
@@ -961,8 +1184,8 @@ public final class DashView extends View {
             float x = a.left + (i % 5) * (cw + gap), y = a.top + (i / 5) * (ch + gap);
             RectF r = new RectF(x, y, x + cw, y + ch);
             glass(c, r, 32);
-            text(c, names[i], r.centerX(), r.top + 46, 24, SOFT, serif, Paint.Align.CENTER);
-            heavy(c, values[i], r.centerX(), r.top + 116, fit(values[i], 56, cw - 32, serif), WHITE, 1.5f);
+            text(c, names[i], r.centerX(), r.top + 46, 24, soft, serif, Paint.Align.CENTER);
+            heavy(c, values[i], r.centerX(), r.top + 116, fit(values[i], 56, cw - 32, serif), hi, 1.5f);
         }
         float top = a.top + ch * 2 + gap + GAP;
         float gw = (a.width() - gap * 2) / 3;
@@ -976,12 +1199,12 @@ public final class DashView extends View {
 
     private void graph(Canvas c, RectF r, String title, String value, float[] data) {
         glass(c, r, 36);
-        text(c, title, r.left + 28, r.top + 50, 27, SOFT, serif, Paint.Align.LEFT);
-        heavy(c, value, r.centerX(), r.top + 128, fit(value, 72, r.width() - 40, serif), WHITE, 1.8f);
+        text(c, title, r.left + 28, r.top + 50, 27, soft, serif, Paint.Align.LEFT);
+        heavy(c, value, r.centerX(), r.top + 128, fit(value, 72, r.width() - 40, serif), hi, 1.8f);
         RectF plot = new RectF(r.left + 28, r.top + 158, r.right - 28, r.bottom - 62);
         for (int i = 0; i <= 2; i++) {
             float y = plot.top + plot.height() * i / 2;
-            line(c, plot.left, y, plot.right, y, 1, 0x22FFFFFF);
+            line(c, plot.left, y, plot.right, y, 1, alpha(0x22, line));
         }
         float min = Float.MAX_VALUE, max = -Float.MAX_VALUE;
         int count = 0;
@@ -992,7 +1215,7 @@ public final class DashView extends View {
             count++;
         }
         if (count < 2) {
-            text(c, "Collecting\u2026", plot.centerX(), plot.centerY() + 8, 24, DIM, serif, Paint.Align.CENTER);
+            text(c, "Collecting\u2026", plot.centerX(), plot.centerY() + 8, 24, dim, serif, Paint.Align.CENTER);
             return;
         }
         float pad = Math.max(1, (max - min) * 0.15f), lo = min - pad, span = max + pad - lo;
@@ -1009,13 +1232,13 @@ public final class DashView extends View {
             lastX = x;
             lastPy = y;
         }
-        p.setShadowLayer(10, 0, 0, 0xCCFFFFFF);
-        stroke(WHITE, 3.5f);
+        p.setShadowLayer(10, 0, 0, alpha(0xCC, lively));
+        stroke(lively, 3.5f);
         c.drawPath(path, p);
         p.clearShadowLayer();
-        circle(c, lastX, lastPy, 7, WHITE);
-        text(c, "low " + number(min, 0), plot.left, r.bottom - 24, 22, DIM, serif, Paint.Align.LEFT);
-        text(c, "high " + number(max, 0), plot.right, r.bottom - 24, 22, DIM, serif, Paint.Align.RIGHT);
+        circle(c, lastX, lastPy, 7, lively);
+        text(c, "low " + number(min, 0), plot.left, r.bottom - 24, 22, dim, serif, Paint.Align.LEFT);
+        text(c, "high " + number(max, 0), plot.right, r.bottom - 24, 22, dim, serif, Paint.Align.RIGHT);
     }
 
     // ---------------------------------------------------------------- edit
@@ -1023,22 +1246,19 @@ public final class DashView extends View {
     private void edit(Canvas c, RectF a) {
         glass(c, a, 44);
         heading(c, a, "Edit", "");
-        RectF look = new RectF(a.right - 520, a.top + 26, a.right - 250, a.top + 90);
+        RectF look = new RectF(a.right - 640, a.top + 26, a.right - 250, a.top + 90);
         RectF words = new RectF(a.right - 230, a.top + 26, a.right - 30, a.top + 90);
-        button(c, look, (spanish ? "Tema: " : "Theme: ") + THEMES[theme], false);
+        button(c, look, ellipsize((spanish ? "Tema: " : "Theme: ") + theme.name, 28, serifBold, look.width() - 30),
+                false);
         button(c, words, spanish ? "Espa\u00F1ol" : "English", false);
-        hit("theme", look, () -> {
-            theme = (theme + 1) % THEMES.length;
-            prefs.edit().putInt("theme", theme).apply();
-            tint();
-        });
+        hit("theme", look, this::openThemes);
         hit("lang", words, () -> {
             spanish = !spanish;
             prefs.edit().putBoolean("es", spanish).apply();
         });
         RectF view = new RectF(a.left + 24, a.top + 100, a.right - 24, a.bottom - 20);
         if (s.tiles.isEmpty()) {
-            text(c, "No quick toggles available", a.centerX(), a.centerY(), 34, SOFT, display, Paint.Align.CENTER);
+            text(c, "No quick toggles available", a.centerX(), a.centerY(), 34, soft, display, Paint.Align.CENTER);
             return;
         }
         float row = 92, gap = 20, cw = (view.width() - gap) / 2;
@@ -1053,25 +1273,25 @@ public final class DashView extends View {
             boolean shown = !hidden.contains(t.id);
             panel(c, item, 30);
             orb(c, item.left + 58, item.centerY(), 31, false);
-            tileIcon(c, t.id, item.left + 58, item.centerY(), 16, WHITE);
+            tileIcon(c, t.id, item.left + 58, item.centerY(), 16, hi);
             float size = Math.max(20, fit(t.label, 28, cw - 114 - 232, serif));
             text(c, ellipsize(t.label, size, serif, cw - 114 - 232), item.left + 112, item.centerY() + 10, size,
-                    shown ? WHITE : DIM, serif, Paint.Align.LEFT);
+                    shown ? hi : dim, serif, Paint.Align.LEFT);
             RectF sw = new RectF(item.right - 146, item.centerY() - 26, item.right - 20, item.centerY() + 26);
-            fill(shown ? PAPER : 0x22FFFFFF);
+            fill(shown ? solid : alpha(0x22, line));
             c.drawRoundRect(sw, 28, 28, p);
-            stroke(0x88FFFFFF, 1.5f);
+            stroke(alpha(0x88, line), 1.5f);
             c.drawRoundRect(sw, 28, 28, p);
-            text(c, shown ? "Shown" : "Hidden", sw.centerX(), sw.centerY() + 8, 24, shown ? INK : SOFT,
+            text(c, shown ? "Shown" : "Hidden", sw.centerX(), sw.centerY() + 8, 24, shown ? ink : soft,
                     serifBold, Paint.Align.CENTER);
             scrolledHit("edit" + t.id, item, view, () -> {
                 if (!hidden.remove(t.id)) hidden.add(t.id);
                 prefs.edit().putStringSet("hidden", new HashSet<>(hidden)).apply();
             });
             RectF up = new RectF(sw.left - 70, sw.top, sw.left - 14, sw.bottom);
-            stroke(0x88FFFFFF, 1.5f);
+            stroke(alpha(0x88, line), 1.5f);
             c.drawRoundRect(up, 26, 26, p);
-            text(c, "\u25B2", up.centerX(), up.centerY() + 8, 24, i == 0 ? DIM : WHITE, serif, Paint.Align.CENTER);
+            text(c, "\u25B2", up.centerX(), up.centerY() + 8, 24, i == 0 ? dim : hi, serif, Paint.Align.CENTER);
             // Added after the row so it wins where they overlap.
             scrolledHit("up" + t.id, up, view, () -> moveEarlier(t.id));
         }
@@ -1081,10 +1301,10 @@ public final class DashView extends View {
     // ---------------------------------------------------------------- shared pieces
 
     private void heading(Canvas c, RectF a, String title, String note) {
-        fill(PAPER);
+        fill(paper);
         Ui.star(c, p, a.left + 48, a.top + 52, 17);
-        text(c, title, a.left + 80, a.top + 68, 48, WHITE, display, Paint.Align.LEFT);
-        text(c, note, a.right - 36, a.top + 62, 26, SOFT, serif, Paint.Align.RIGHT);
+        text(c, title, a.left + 80, a.top + 68, 48, hi, display, Paint.Align.LEFT);
+        text(c, note, a.right - 36, a.top + 62, 26, soft, serif, Paint.Align.RIGHT);
     }
 
     private void beginScroll(Canvas c, RectF view, float content) {
@@ -1100,7 +1320,7 @@ public final class DashView extends View {
         if (maxScroll <= 0) return;
         float size = view.height() * view.height() / (view.height() + maxScroll);
         float y = view.top + (view.height() - size) * scroll / maxScroll;
-        fill(0x88FFFFFF);
+        fill(alpha(0x88, line));
         c.drawRoundRect(view.right + 8, y, view.right + 14, y + size, 3, 3, p);
     }
 
@@ -1126,46 +1346,64 @@ public final class DashView extends View {
 
     /** Frosted card: soft halo of light, translucent fill and a bright top edge. */
     private void glass(Canvas c, RectF r, float radius) {
-        p.setShadowLayer(22, 0, 6, 0x55FFFFFF);
-        fill(0xA60E0E12);
-        c.drawRoundRect(r, radius, radius, p);
-        p.clearShadowLayer();
+        if (theme.art == null) {
+            p.setShadowLayer(22, 0, 6, 0x55FFFFFF);
+            fill(0xA60E0E12);
+            c.drawRoundRect(r, radius, radius, p);
+            p.clearShadowLayer();
+        } else {
+            p.setShadowLayer(22, 0, 6, theme.light ? 0x33000000 : alpha(0x44, theme.accent));
+            fill(theme.cardBottom);
+            c.drawRoundRect(r, radius, radius, p);
+            p.clearShadowLayer();
+            fill(0xFFFFFFFF);
+            p.setShader(new LinearGradient(0, r.top, 0, r.bottom, theme.cardTop, theme.cardTop & 0xFFFFFF,
+                    Shader.TileMode.CLAMP));
+            c.drawRoundRect(r, radius, radius, p);
+            p.setShader(null);
+        }
         panel(c, r, radius);
     }
 
     private void panel(Canvas c, RectF r, float radius) {
-        fill(WHITE);
+        boolean angel = theme.art == null;
+        fill(0xFFFFFFFF);
         p.setShader(new LinearGradient(r.left, r.top, r.left + r.width() * 0.4f, r.bottom,
-                new int[]{0x2CFFFFFF, 0x0CFFFFFF, 0x16FFFFFF}, null, Shader.TileMode.CLAMP));
+                angel ? new int[]{0x2CFFFFFF, 0x0CFFFFFF, 0x16FFFFFF}
+                        : new int[]{alpha(0x1C, line), alpha(0x0A, line), alpha(0x12, line)},
+                null, Shader.TileMode.CLAMP));
         c.drawRoundRect(r, radius, radius, p);
-        stroke(WHITE, 2);
+        stroke(0xFFFFFFFF, 2);
+        int edge = theme.edge, strength = edge >>> 24;
         p.setShader(new LinearGradient(0, r.top, 0, r.bottom,
-                new int[]{0xD0FFFFFF, 0x2AFFFFFF, 0x55FFFFFF}, new float[]{0, 0.35f, 1}, Shader.TileMode.CLAMP));
+                angel ? new int[]{0xD0FFFFFF, 0x2AFFFFFF, 0x55FFFFFF}
+                        : new int[]{edge, alpha(strength / 3, edge), alpha(strength / 2, edge)},
+                new float[]{0, 0.35f, 1}, Shader.TileMode.CLAMP));
         c.drawRoundRect(r.left + 1, r.top + 1, r.right - 1, r.bottom - 1, radius, radius, p);
         p.setShader(null);
     }
 
     private void orb(Canvas c, float x, float y, float r, boolean on) {
         if (on) {
-            fill(WHITE);
-            p.setShader(new RadialGradient(x, y, r * 1.5f, new int[]{0xAAFFFFFF, 0x00FFFFFF},
+            fill(0xFFFFFFFF);
+            p.setShader(new RadialGradient(x, y, r * 1.5f, new int[]{alpha(0xAA, lively), alpha(0, lively)},
                     new float[]{0.6f, 1}, Shader.TileMode.CLAMP));
             c.drawCircle(x, y, r * 1.5f, p);
             p.setShader(null);
-            circle(c, x, y, r, PAPER);
-            ring(c, x, y, r - 6, 1.5f, 0x66101013);
+            circle(c, x, y, r, solid);
+            ring(c, x, y, r - 6, 1.5f, theme.art == null ? 0x66101013 : alpha(0x66, ink));
         } else {
-            circle(c, x, y, r, 0x30FFFFFF);
-            ring(c, x, y, r, 1.5f, 0x70FFFFFF);
+            circle(c, x, y, r, alpha(0x30, line));
+            ring(c, x, y, r, 1.5f, alpha(0x70, line));
         }
     }
 
     private void button(Canvas c, RectF r, String label, boolean alert) {
-        fill(alert ? Ui.ALERT : 0x2CFFFFFF);
+        fill(alert ? this.alert : alpha(0x2C, line));
         c.drawRoundRect(r, r.height() / 2, r.height() / 2, p);
-        stroke(0x99FFFFFF, 1.5f);
+        stroke(alpha(0x99, line), 1.5f);
         c.drawRoundRect(r, r.height() / 2, r.height() / 2, p);
-        text(c, label, r.centerX(), r.centerY() + 10, 28, alert ? INK : WHITE, serifBold, Paint.Align.CENTER);
+        text(c, label, r.centerX(), r.centerY() + 10, 28, alert ? onAlert : hi, serifBold, Paint.Align.CENTER);
     }
 
     /** A feathered wing sweeping outward (dir -1 left, 1 right) from its root. */
@@ -1655,7 +1893,10 @@ public final class DashView extends View {
                 }
                 return true;
             case MotionEvent.ACTION_UP:
-                if (swiped) {
+                if ("themes".equals(popup) && Math.abs(x - downX) > 120
+                        && Math.abs(x - downX) > Math.abs(y - downY)) {
+                    turnThemes(x < downX ? 1 : -1);
+                } else if (swiped) {
                     endSwipe();
                 } else if (dragging != null) {
                     drag(x, true);

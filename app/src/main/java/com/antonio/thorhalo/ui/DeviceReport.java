@@ -26,7 +26,7 @@ final class DeviceReport {
             a.runOnUiThread(() -> {
                 c.getSystemService(ClipboardManager.class)
                         .setPrimaryClip(ClipData.newPlainText("ThorHalo report", report));
-                if (!a.isFinishing()) new AlertDialog.Builder(a).setTitle("Copied. Paste it in the chat")
+                if (!a.isFinishing()) Ui.dialog(a).setTitle("Copied. Paste it in the chat")
                         .setMessage(report).setPositiveButton("Close", null).show();
             });
         });
