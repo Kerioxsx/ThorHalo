@@ -26,6 +26,28 @@ public final class Themes {
 
     public static List<Theme> all() { return ALL; }
 
+    /** The same themes, under the headings the picker shows. */
+    public static java.util.Map<String, List<Theme>> groups() {
+        java.util.Map<String, List<Theme>> groups = new java.util.LinkedHashMap<>();
+        List<Theme> anime = new ArrayList<>();
+        anime.add(ANGEL);
+        anime.addAll(PackAnime.themes());
+        String[] names = {"Angel & anime", "Chrome & glass", "Nature & sky", "Retro & digital"};
+        List<List<Theme>> packs = new ArrayList<>();
+        packs.add(anime);
+        packs.add(PackMetal.themes());
+        packs.add(PackNature.themes());
+        packs.add(PackRetro.themes());
+        // Looked up by id, so these are the very objects all() hands out.
+        for (int i = 0; i < names.length; i++) {
+            List<Theme> group = new ArrayList<>();
+            for (Theme wanted : packs.get(i))
+                for (Theme t : ALL) if (t.id.equals(wanted.id)) group.add(t);
+            groups.put(names[i], group);
+        }
+        return groups;
+    }
+
     public static Theme current(Context c) {
         String id = c.getSharedPreferences("look", Context.MODE_PRIVATE).getString("theme", "angel");
         for (Theme t : ALL) if (t.id.equals(id)) return t;

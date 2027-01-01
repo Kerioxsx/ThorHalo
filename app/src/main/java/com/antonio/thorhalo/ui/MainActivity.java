@@ -30,7 +30,7 @@ import java.util.function.Consumer;
 
 public class MainActivity extends Activity {
     static final int REQUEST_IMPORT = 1, REQUEST_EXPORT = 2, REQUEST_NOTIFY = 3;
-    private static final String[] TABS = {"Halo", "Tune", "Changes", "Games", "Library", "Sound"};
+    private static final String[] TABS = {"Halo", "Tune", "Changes", "Games", "Library", "Sound", "Settings"};
 
     /** Static so a rotation cannot run two optimizer calls at once. */
     private static final ExecutorService WORK = Executors.newSingleThreadExecutor();
@@ -119,13 +119,14 @@ public class MainActivity extends Activity {
         screens[3] = new GamesScreen(this);
         screens[4] = new LibraryScreen(this);
         screens[5] = new SoundScreen(this);
+        screens[6] = new SettingsScreen(this);
         select(state == null ? 0 : state.getInt("tab", 0));
         tabButtons[current].requestFocus();
         // Just picked a theme: stay where the picker was.
         if (state != null && state.getBoolean("picked")) {
             int y = state.getInt("scroll");
             screens[current].root.post(() -> screens[current].root.scrollTo(0, y));
-            if (current == 0) ((HaloScreen) screens[0]).focusTheme();
+            if (current == 6) ((SettingsScreen) screens[6]).focusTheme();
         }
     }
 

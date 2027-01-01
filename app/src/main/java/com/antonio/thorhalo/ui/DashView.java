@@ -105,6 +105,13 @@ public final class DashView extends View {
         applyTheme();
         invalidate();
     };
+    /** Language and temperature unit can be changed in the app's Settings while this is up. */
+    private final SharedPreferences.OnSharedPreferenceChangeListener choicesChanged = (sp, key) -> {
+        if (!"es".equals(key) && !"f".equals(key)) return;
+        spanish = sp.getBoolean("es", false);
+        fahrenheit = sp.getBoolean("f", false);
+        invalidate();
+    };
     private static final int PER_PAGE = 12;
     private int themePage, themeCursor;
     /** True once a gamepad or keyboard has moved the cursor in the theme picker. */
@@ -191,6 +198,8 @@ public final class DashView extends View {
         super.onAttachedToWindow();
         getContext().getSharedPreferences("look", Context.MODE_PRIVATE)
                 .registerOnSharedPreferenceChangeListener(lookChanged);
+        prefs.registerOnSharedPreferenceChangeListener(choicesChanged);
+        choicesChanged.onSharedPreferenceChanged(prefs, "es");
         applyTheme();
         invalidate();
     }
@@ -198,6 +207,7 @@ public final class DashView extends View {
     @Override protected void onDetachedFromWindow() {
         getContext().getSharedPreferences("look", Context.MODE_PRIVATE)
                 .unregisterOnSharedPreferenceChangeListener(lookChanged);
+        prefs.unregisterOnSharedPreferenceChangeListener(choicesChanged);
         background = null;
         super.onDetachedFromWindow();
     }

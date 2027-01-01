@@ -8,8 +8,6 @@ import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import com.antonio.thorhalo.core.Health;
-import com.antonio.thorhalo.theme.Theme;
-import com.antonio.thorhalo.theme.Themes;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -23,8 +21,6 @@ final class HaloScreen extends Screen {
     private final Map<String, TextView> values = new LinkedHashMap<>();
     private String shape = "";
     private int tick;
-    /** The picker was asked for before the readings above it had arrived. */
-    private boolean focusPending;
 
     HaloScreen(MainActivity a) {
         super(a);
@@ -33,14 +29,9 @@ final class HaloScreen extends Screen {
         LinearLayout top = new LinearLayout(a);
         top.setOrientation(wide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
         LinearLayout side = Ui.column(a);
-        side.setGravity(Gravity.CENTER);
+        side.setGravity(Gravity.CENTER_HORIZONTAL);
         gauge = new Views.HaloGauge(a);
         side.addView(gauge, new LinearLayout.LayoutParams(-1, Ui.dp(a, 200)));
-        if (a.secondDisplay() != null) {
-            side.addView(Ui.flow(a, Ui.button(a, "Open the HUD on the other screen", "stats", v -> a.openStats()), Ui.button(a, "Rest & cool down", "rest", v -> a.startActivity(new android.content.Intent(a, RestActivity.class)))));
-        }
-        side.addView(Ui.flow(a, Ui.button(a, "AYN button", "aynbutton", v -> AynButtonDialog.show(a)), Ui.button(a, "Use without Shizuku", "openShizuku", v -> AynAccessDialog.show(a))));
-        side.addView(Ui.flow(a, Ui.button(a, "Restore everything", "restoreAll", v -> RestoreAll.show(a)), Ui.button(a, "Check for updates", "updates", v -> Updates.check(a)), Ui.button(a, "Device report", "report", v -> DeviceReport.show(a))));
         top.addView(side, new LinearLayout.LayoutParams(wide ? Ui.dp(a, 204) : -1, wide ? -1 : -2));
         LinearLayout graphColumn = Ui.card(a);
         graphs = new Views.Graph[]{
@@ -66,40 +57,19 @@ final class HaloScreen extends Screen {
         LinearLayout.LayoutParams graphsAt = wide ? Ui.weight() : new LinearLayout.LayoutParams(-1, -2);
         graphsAt.topMargin = Ui.dp(a, 6);
         top.addView(graphColumn, graphsAt);
+        body.addView(Ui.heading(a, "Live"));
         body.addView(top);
-        side.addView(Ui.flow(a, Ui.button(a, "Themes", "themes", v -> focusTheme())));
+        if (a.secondDisplay() != null) {
+            body.addView(Ui.flow(a,
+                    Ui.button(a, "Open the HUD on the other screen", "stats", v -> a.openStats()),
+                    Ui.button(a, "Rest & cool down", "rest",
+                            v -> a.startActivity(new android.content.Intent(a, RestActivity.class)))));
+        }
 
+        body.addView(Ui.heading(a, "Readings"));
         metrics = Ui.column(a);
         body.addView(metrics);
         metrics.addView(Ui.note(a, "Reading the sensors\u2026"));
-
-        // Last, so the readings stay near the top; the button above jumps here.
-        body.addView(Ui.heading(a, "Themes"));
-        body.addView(Ui.note(a, "Pick a look for the app and the bottom screen."));
-        LinearLayout themes = Ui.column(a);
-        List<View> swatches = new ArrayList<>();
-        for (Theme t : Themes.all()) {
-            ThemeSwatch s = new ThemeSwatch(a, t, t.id.equals(Ui.THEME.id));
-            s.setTag("theme:" + t.id);
-            s.setOnClickListener(v -> a.chooseTheme(t));
-            swatches.add(s);
-        }
-        int across2 = Math.max(2, Math.min(6, (a.getResources().getConfiguration().screenWidthDp - 80) / 130));
-        Ui.grid(themes, across2, swatches);
-        body.addView(themes);
-    }
-
-    /** Moves focus to the current theme's swatch and scrolls it into view. */
-    void focusTheme() {
-        focusPending = true;
-        root.post(this::applyThemeFocus);
-    }
-
-    private void applyThemeFocus() {
-        View swatch = body.findViewWithTag("theme:" + Ui.THEME.id);
-        if (swatch == null) return;
-        swatch.requestFocus();
-        swatch.requestRectangleOnScreen(new android.graphics.Rect(0, 0, swatch.getWidth(), swatch.getHeight()), true);
     }
 
     @Override String title() { return "Vital Signs"; }
@@ -219,12 +189,6 @@ final class HaloScreen extends Screen {
             Ui.grid(metrics, columns, cells);
         }
         if (list.isEmpty()) metrics.addView(Ui.note(a, "This device reported no metrics."));
-        // The readings push the picker down when they first appear: follow it.
-        if (focusPending) {
-            focusPending = false;
-            View now = body.findFocus();
-            if (now != null && String.valueOf(now.getTag()).startsWith("theme:")) root.post(this::applyThemeFocus);
-        }
         if (tag != null) {
             View again = metrics.findViewWithTag(tag);
             if (again != null) again.requestFocus();
