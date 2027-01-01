@@ -15,21 +15,21 @@ final class PackNature {
     static List<Theme> themes() {
         List<Theme> t = new ArrayList<>();
         t.add(new Theme("rose", "Rose", false, 0xFF1C0C14, 0xFF7A2E4C, 0xFFFFF0F4, 0xFFE6BCCA, 0xFFFF8FB1,
-                0xC03A1A28, 0xD8220E18, 0x80FFB8CC, 0xFFFFC46B, PackNature::rose));
+                0x70380C20, 0xA0220814, 0x80FFB8CC, 0xFFFFC46B, PackNature::rose));
         t.add(new Theme("sky", "Sky", true, 0xFFBFE0F8, 0xFFFFFFFF, 0xFF0D2238, 0xFF2C4763, 0xFF0A5FA8,
                 0xC8FFFFFF, 0xDCEAF5FF, 0xCCFFFFFF, 0xFFA32B14, PackNature::sky));
         t.add(new Theme("gold", "Gold", false, 0xFF161006, 0xFF6E4E14, 0xFFFFF5DC, 0xFFDCC593, 0xFFFFCC55,
                 0xC0302410, 0xD81A1308, 0x80FFD77A, 0xFFFF9A80, PackNature::gold));
         t.add(new Theme("night", "Night", false, 0xFF060A18, 0xFF1D2B5C, 0xFFEAF0FF, 0xFFAEB9DA, 0xFF9DB7FF,
                 0xC0141C38, 0xD80A0F22, 0x70B4C6FF, 0xFFFFB4A8, PackNature::night));
-        t.add(new Theme("ocean", "Ocean", false, 0xFF03161F, 0xFF0E5A6E, 0xFFE6FAFF, 0xFFA5D0DA, 0xFF4FE0D0,
+        t.add(new Theme("ocean", "Ocean", false, 0xFF03161F, 0xFF0E5A6E, 0xFFE6FAFF, 0xFFBCE0E8, 0xFF4FE0D0,
                 0xC00B2E3B, 0xD8051B25, 0x7090F0FF, 0xFFFFB199, PackNature::ocean));
         t.add(new Theme("forest", "Forest", false, 0xFF07130C, 0xFF2C5B38, 0xFFEEF7E8, 0xFFB5CCAE, 0xFFA6E36E,
-                0xC0162A1C, 0xD80A1810, 0x70BEE6B0, 0xFFFFB48A, PackNature::forest));
+                0x9C1E150C, 0xB8100D07, 0x70BEE6B0, 0xFFFFB48A, PackNature::forest));
         t.add(new Theme("sunset", "Sunset", false, 0xFF1E0B22, 0xFFB0452E, 0xFFFFF3EA, 0xFFF0C8B8, 0xFFFFB057,
                 0xC43A1534, 0xDC220C22, 0x80FFC09A, 0xFFFFE066, PackNature::sunset));
         t.add(new Theme("aurora", "Aurora", false, 0xFF050B14, 0xFF123B44, 0xFFECFFF8, 0xFFACD3CB, 0xFF6DFFB8,
-                0xC00F2130, 0xD807121C, 0x7096FFD6, 0xFFFFB0C0, PackNature::aurora));
+                0x980B2434, 0xC007121C, 0x7096FFD6, 0xFFFFB0C0, PackNature::aurora));
         return t;
     }
 

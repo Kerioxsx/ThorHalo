@@ -15,6 +15,7 @@ abstract class Screen {
         this.a = a;
         root = new ScrollView(a);
         root.setFocusable(false);
+        root.setVerticalScrollbarThumbDrawable(new android.graphics.drawable.ColorDrawable(Ui.alpha(Ui.ACCENT, 0xB0)));
         body = Ui.column(a);
         int p = Ui.dp(a, 16);
         body.setPadding(p, 0, p, Ui.dp(a, 56));

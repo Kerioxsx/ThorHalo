@@ -1,0 +1,11 @@
+Pictures and textures for Y2K Chrome, Chrome, Holographic, Gunmetal, Black, White, Glass and Frutiger Aero
+
+Poly Haven (polyhaven.com), CC0: studio_small_08, studio_small_09, blue_photo_studio, kloofendal_48d_partly_cloudy_puresky, rooitou_park, shanghai_bund.
+ambientCG (ambientcg.com), by Lennart Demes, CC0: Metal003, Metal009, Metal010, DiamondPlate008C, Scratches003, Scratches005, Marble006.
+The chrome, foil, steel, bubbles, droplets, leaves and metal emblems are original renders made in Blender, lit by those photographs.
+
+Icons from game-icons.net, CC BY 3.0 (creativecommons.org/licenses/by/3.0), recoloured:
+gear-hammer and laurels by Lorc; olive by Delapouite.
+All other vector emblems are original.
+
+Fonts, SIL Open Font License 1.1, subset to Latin: Audiowide, Oxanium, Big Shoulders, Barlow Semi Condensed, Unbounded, Outfit, Saira Stencil One, Share Tech, Inter Tight, Bodoni Moda, Spectral, Urbanist, Varela Round, Hind. Licences are in the ofl_me_*.txt files.

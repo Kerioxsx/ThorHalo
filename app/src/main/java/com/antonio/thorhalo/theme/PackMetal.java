@@ -19,8 +19,8 @@ final class PackMetal {
                 0xFF0A0A0A, 0xFF000000, 0x40FFFFFF, 0xFFFF8A80, PackMetal::black));
         l.add(new Theme("white", "White", true, 0xFFF4F4F2, 0xFFFFFFFF, 0xFF111114, 0xFF4A4A52, 0xFF1D1D22,
                 0xE6FFFFFF, 0xD9FAFAFA, 0x33000000, 0xFFB3261E, PackMetal::white));
-        l.add(new Theme("chrome", "Chrome", false, 0xFF1A1D21, 0xFFB8C2CC, 0xFFF7F9FB, 0xFFCDD3D9, 0xFFDDEBF7,
-                0xD0333941, 0xE6121418, 0xCCE3EAF2, 0xFFFFB199, PackMetal::chrome));
+        l.add(new Theme("chrome", "Chrome", true, 0xFFC4C9CE, 0xFFFFFFFF, 0xFF11171D, 0xFF2F3942, 0xFF0F4A99,
+                0xFFE2E6EA, 0xFFC4CAD0, 0xFF59626B, 0xFF9C1F14, PackMetal::chrome));
         l.add(new Theme("glass", "Glass", false, 0xFF0F1B2B, 0xFF5C86B8, 0xFFF5F9FF, 0xFFC5D3E6, 0xFFA9E4FF,
                 0xB8283A54, 0xC8111C2C, 0x80FFFFFF, 0xFFFFB4A8, PackMetal::glass));
         l.add(new Theme("aero", "Frutiger Aero", true, 0xFFA8DCF8, 0xFFFFFFFF, 0xFF06283D, 0xFF244B63, 0xFF005E9E,

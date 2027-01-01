@@ -179,7 +179,7 @@ final class LibraryScreen extends Screen {
             for (Preset p : e.presets) {
                 boolean auto = app != null && app.autoStart && p.id.equals(app.presetId);
                 LinearLayout cell = Ui.column(a);
-                cell.setBackground(Ui.faint(a, 0x26FFFFFF, 0x0DFFFFFF, 0x55FFFFFF, 16));
+                cell.setBackground(Ui.faint(a, 16));
                 int pad = Ui.dp(a, 16);
                 cell.setPadding(pad, pad, pad, Ui.dp(a, 10));
                 TextView title = Ui.body(a, (p.id.equals(state.active) ? "\u2726 Active now. " : "") + p.name);

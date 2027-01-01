@@ -1,0 +1,31 @@
+Angel & anime themes: sources and licences
+
+PHOTOGRAPHS AND MATERIALS (all CC0 1.0, public domain)
+Poly Haven, https://polyhaven.com
+  Angel sky: kloofendal_48d_partly_cloudy_puresky
+  Re:Zero forest: snowy_forest_path_01. Stars: rogland_clear_night
+  Sakura sky: qwantani_dusk_2_puresky
+ambientCG, https://ambientcg.com
+  Angel marble: Marble016
+  Bleach paper: Paper003
+  Toradora plaid, linen and corduroy: Fabric080, Fabric036, Fabric026
+  Re:Zero crystal: Ice003
+  Sakura washi: Paper001 (fibres drawn on)
+  Mecha armour and hazard paint: PaintedMetal002, PaintedMetal001
+  Shonen paper: Paper001, Paper003
+All were cropped, relit and recoloured for ThorHalo. The wings, brush strokes, blossom,
+armour plating and comic print in the backgrounds were made for ThorHalo.
+
+EMBLEMS
+  em_an_bow: "Bow tie ribbon" by Delapouite, em_an_clock: "Clockwork" by Lorc,
+  both from https://game-icons.net, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/),
+  cropped and recoloured.
+  All other em_an_* emblems (wings, halo, brush strokes, paper plane, crystals, blossom,
+  sprig, fins, chevron, bolt, burst) are original to ThorHalo.
+
+FONTS (SIL Open Font License 1.1; full texts in the ofl_an_* files)
+  Italiana (as ThorHalo Angel, with its numerals replaced by EB Garamond's), EB Garamond, Protest Revolution, Barlow Semi Condensed, Gochi Hand (subset renamed
+  ThorHalo Hand), Nunito, Grenze Gotisch, Alegreya Sans, Kaisei Decol, Zen Maru Gothic,
+  Saira Stencil One, Chakra Petch, Bangers, Comic Neue. Reduced to Latin characters.
+
+Only the mood of the named series is suggested. Nothing here comes from any anime, game or film.

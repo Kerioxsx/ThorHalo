@@ -12,18 +12,18 @@ import java.util.Random;
 final class PackAnime {
     static List<Theme> themes() {
         return Arrays.asList(
-                new Theme("bleach", "Bleach", false, 0xFF0A0A0A, 0xFF5A3418, 0xFFFFFFFF, 0xFFD0CCC8,
-                        0xFFFF8A1F, 0xB8262626, 0xD00C0C0C, 0x99FFFFFF, 0xFFFF7468, PackAnime::slashes),
+                new Theme("bleach", "Bleach", true, 0xFFF1EFE9, 0xFFFFB070, 0xFF0A0A0C, 0xFF45423F,
+                        0xFFBF4400, 0xF2FFFFFF, 0xF2F2EFE8, 0xFF0B0B0E, 0xFFB00020, PackAnime::slashes),
                 new Theme("toradora", "Toradora", true, 0xFFFBEBD5, 0xFFFFB39A, 0xFF3D2216, 0xFF694432,
-                        0xFFA83420, 0xC8FFF9EE, 0xD8FCE6D2, 0xB3B8624A, 0xFF9C1420, PackAnime::stripes),
+                        0xFFA83420, 0xEEFFF9EE, 0xF2FCE6D2, 0xB3B8624A, 0xFF9C1420, PackAnime::stripes),
                 new Theme("rezero", "Re:Zero", false, 0xFF0C0E2A, 0xFF4B3A8C, 0xFFF2F0FA, 0xFFC5C4DC,
-                        0xFFC3A6FF, 0xB82A2856, 0xD0101232, 0x99D5D8EA, 0xFFFFA6BA, PackAnime::clocks),
+                        0xFFC3A6FF, 0xE02A2856, 0xE6101232, 0x99D5D8EA, 0xFFFFA6BA, PackAnime::clocks),
                 new Theme("sakura", "Sakura", true, 0xFFFDEEF2, 0xFFFFC2D4, 0xFF3A1E2C, 0xFF6B4456,
-                        0xFFA8275A, 0xC8FFFAFB, 0xD8FBE3EA, 0xB3C9708F, 0xFF9B1030, PackAnime::petals),
+                        0xFFA8275A, 0xF2FFFAFB, 0xF2FBE3EA, 0xB3C9708F, 0xFF9B1030, PackAnime::petals),
                 new Theme("mecha", "Mecha", false, 0xFF0D1218, 0xFF2C4A5E, 0xFFEAF2F6, 0xFFB4C3CC,
-                        0xFF4FE3D0, 0xB8223040, 0xD00B1219, 0x998FB8CC, 0xFFFFA45C, PackAnime::panels),
-                new Theme("shonen", "Shonen", false, 0xFF140B1E, 0xFF8A2A1C, 0xFFFFF8E8, 0xFFE0CFC4,
-                        0xFFFFD23A, 0xB8361C34, 0xD0140A18, 0x99FFC860, 0xFFFF8A80, PackAnime::burst));
+                        0xFF4FE3D0, 0xE8223040, 0xF00B1219, 0x998FB8CC, 0xFFFFA45C, PackAnime::panels),
+                new Theme("shonen", "Shonen", true, 0xFFFFD23A, 0xFFFF7A1F, 0xFF120A10, 0xFF4A3038,
+                        0xFFC4121F, 0xF8FFFDF4, 0xF8FFF3D6, 0xFF120A10, 0xFF9C0012, PackAnime::burst));
     }
 
     private static void reset(Paint p) {
@@ -58,13 +58,13 @@ final class PackAnime {
             path.moveTo(x0, y0);
             path.quadTo((x0 + x1) / 2, (y0 + y1) / 2 - thick, x1, y1);
             path.quadTo((x0 + x1) / 2, (y0 + y1) / 2 + thick, x0, y0);
-            fill(p, i % 3 == 1 ? 0x66FF7A10 : 0x30FFFFFF);
+            fill(p, i % 3 == 1 ? 0xCCF26A0A : 0xE60B0B0E);
             c.drawPath(path, p);
             // dry-brush hairs
             for (int j = 0; j < 7; j++) {
                 float off = (r.nextFloat() - 0.5f) * thick * 2.4f;
                 float end = 0.6f + 0.4f * r.nextFloat();
-                stroke(p, 0x26FFFFFF, Math.max(1f, h * 0.0015f));
+                stroke(p, 0x660B0B0E, Math.max(1f, h * 0.0015f));
                 c.drawLine(x0 + (x1 - x0) * 0.15f, y0 + (y1 - y0) * 0.15f + off,
                         x0 + (x1 - x0) * end, y0 + (y1 - y0) * end + off, p);
             }
@@ -72,7 +72,7 @@ final class PackAnime {
         for (int i = 0; i < 70; i++) {
             float x = w * r.nextFloat();
             float y = r.nextBoolean() ? h * 0.18f * r.nextFloat() : h * (1 - 0.18f * r.nextFloat());
-            fill(p, i % 4 == 0 ? 0x80FF8A1F : 0x40FFFFFF);
+            fill(p, i % 4 == 0 ? 0xCCF26A0A : 0xB30B0B0E);
             c.drawCircle(x, y, h * (0.001f + 0.004f * r.nextFloat()), p);
         }
         reset(p);
@@ -214,7 +214,7 @@ final class PackAnime {
             ray.lineTo(cx + (float) Math.cos(a - half) * far, cy + (float) Math.sin(a - half) * far);
             ray.lineTo(cx + (float) Math.cos(a + half) * far, cy + (float) Math.sin(a + half) * far);
             ray.close();
-            fill(p, i % 3 == 0 ? 0x55FFC83C : 0x30FF7A50);
+            fill(p, i % 3 == 0 ? 0xE6120A10 : 0x80E0301C);
             c.drawPath(ray, p);
         }
         reset(p);

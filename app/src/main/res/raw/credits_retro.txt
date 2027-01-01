@@ -1,0 +1,30 @@
+Vaporwave, Synthwave, Pixel, Pocket, Newsprint and Candy: sources and licences
+
+PHOTOGRAPHS AND MATERIALS (all CC0 1.0, public domain)
+Poly Haven, https://polyhaven.com (HDRI panoramas, cropped and graded)
+  pink_sunrise: the Vaporwave sky and its reflections
+  rogland_clear_night, kiara_9_dusk: Synthwave stars and mountains
+  the_sky_is_on_fire: reflected in the Synthwave chrome emblems
+  piazza_san_marco: redrawn as the Newsprint engraving
+  studio_small_08: reflected in the Candy icing and sweets
+ambientCG, https://ambientcg.com
+  Marble021, Marble012: Vaporwave columns, floor and panels
+  Metal009: Synthwave panels
+  Plastic010: Pocket shell
+  Paper002: Newsprint paper
+  Candy001, Snow010A: Candy rims and sugar
+The marble hall, icing, sweets and chrome were modelled and rendered for ThorHalo. The Synthwave sun and grid,
+the Pixel scene, and the Pocket dot matrix and moulding were drawn for ThorHalo.
+
+EMBLEMS
+From https://game-icons.net, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/):
+  Ionic column and Palm tree by Delapouite, remade as 3D marble and chrome
+  Pointing by Lorc, recoloured
+All other em_rt_* emblems are original to ThorHalo.
+
+FONTS (full licence texts in the files named here)
+Apache 2.0: Syncopate (apache_syncopate)
+SIL Open Font License 1.1: Istok Web, Kanit, Press Start 2P, Jersey 20, Handjet, UnifrakturCook,
+  Libre Caslon Text, Bagel Fat One, Fredoka (ofl_*)
+All were reduced to the characters needed and renamed "RT ...". Syncopate, Kanit Black Italic, Press Start 2P
+and Bagel Fat One were also cut into coloured layers.

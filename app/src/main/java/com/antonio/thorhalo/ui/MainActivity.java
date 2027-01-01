@@ -21,6 +21,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 import com.antonio.thorhalo.R;
+import com.antonio.thorhalo.theme.PackMinecraft;
 import com.antonio.thorhalo.theme.Theme;
 import com.antonio.thorhalo.theme.Themes;
 import java.util.concurrent.Callable;
@@ -29,7 +30,7 @@ import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 
 public class MainActivity extends Activity {
-    static final int REQUEST_IMPORT = 1, REQUEST_EXPORT = 2, REQUEST_NOTIFY = 3;
+    static final int REQUEST_IMPORT = 1, REQUEST_EXPORT = 2, REQUEST_NOTIFY = 3, REQUEST_PACK = 4;
     private static final String[] TABS = {"Halo", "Tune", "Changes", "Games", "Library", "Sound", "Settings"};
 
     /** Static so a rotation cannot run two optimizer calls at once. */
@@ -88,7 +89,6 @@ public class MainActivity extends Activity {
             final int tab = i;
             Button b = Ui.button(this, TABS[i], "tab" + i, v -> select(tab));
             b.setTypeface(Ui.display(this), Typeface.BOLD);
-            b.setBackground(tabBackground());
             b.setMinWidth(0);
             b.setMinimumWidth(0);
             b.setMinHeight(Ui.dp(this, 46));
@@ -133,23 +133,17 @@ public class MainActivity extends Activity {
     /** Saves the choice and rebuilds every view in the new colours. */
     void chooseTheme(Theme t) {
         if (t.id.equals(theme.id)) return;
+        if (PackMinecraft.uses(t) && !PackMinecraft.imported(this))
+            Toast.makeText(this, "Using built-in blocks. To see your own pack, use Import pack above.",
+                    Toast.LENGTH_LONG).show();
+        applyTheme(t);
+    }
+
+    /** Rebuilds even when the theme stays the same, because its pictures changed. */
+    void applyTheme(Theme t) {
         Themes.choose(this, t);
         picked = true;
         recreate();
-    }
-
-    /** Only the focused or current tab gets its own pane inside the glass bar. */
-    private StateListDrawable tabBackground() {
-        StateListDrawable s = new StateListDrawable();
-        boolean angel = theme.art == null;
-        s.addState(new int[]{android.R.attr.state_focused}, angel
-                ? Ui.glass(this, 0xF0686878, 0xF0393944, 0xFFFFFFFF, 2.5f, 24, 4, 160)
-                : Ui.focusPane(this, 24, 4));
-        s.addState(new int[]{android.R.attr.state_selected}, angel
-                ? Ui.glass(this, 0x66FFFFFF, 0x1FFFFFFF, 0xCCFFFFFF, 1, 24, 4, 80)
-                : Ui.glass(this, Ui.alpha(theme.accent, 0x66), Ui.alpha(theme.accent, 0x22), theme.edge, 1, 24, 4, 80));
-        s.addState(new int[]{}, new ColorDrawable(0));
-        return s;
     }
 
     @Override protected void onSaveInstanceState(Bundle out) {
@@ -289,6 +283,10 @@ public class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         if (result != RESULT_OK || data == null || data.getData() == null) return;
+        if (request == REQUEST_PACK) {
+            ((SettingsScreen) screens[6]).importPack(data.getData());
+            return;
+        }
         TuneScreen tune = (TuneScreen) screens[1];
         if (request == REQUEST_IMPORT) tune.importFrom(data.getData());
         else if (request == REQUEST_EXPORT) tune.exportTo(data.getData());

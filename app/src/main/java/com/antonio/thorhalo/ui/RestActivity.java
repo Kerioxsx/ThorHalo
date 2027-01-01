@@ -38,20 +38,29 @@ public class RestActivity extends Activity {
         LinearLayout root = Ui.column(this);
         root.setBackground(new Backdrop());
         root.setGravity(Gravity.CENTER);
-        int p = Ui.dp(this, 20);
+        int p = Ui.dp(this, 16);
         root.setPadding(p, p, p, p);
-        TextView title = Ui.text(this, "Rest, little angel", 30, Ui.PAPER);
-        title.setTypeface(Ui.script(this));
+        LinearLayout card = Ui.card(this);
+        card.setGravity(Gravity.CENTER);
+        TextView title = Ui.text(this, "\u2726  Rest, little angel", 28, Ui.PAPER);
+        title.setTypeface(Ui.display(this), android.graphics.Typeface.BOLD);
         timer = Ui.text(this, "", 52, Ui.PAPER);
-        timer.setTypeface(Ui.display(this));
+        timer.setTypeface(Ui.display(this), android.graphics.Typeface.BOLD);
         temp = Ui.body(this, "");
         note = Ui.note(this, "");
         for (TextView t : new TextView[]{title, timer, temp, note}) {
             t.setGravity(Gravity.CENTER);
-            root.addView(t);
+            card.addView(t, new LinearLayout.LayoutParams(-1, -2));
         }
-        root.addView(Ui.button(this, "Wake up", "wake", v -> finish()));
-        root.addView(Ui.button(this, "Sleep now (screens off)", "sleep", v -> sleep()));
+        LinearLayout buttons = new LinearLayout(this);
+        buttons.setPadding(0, Ui.dp(this, 10), 0, 0);
+        buttons.setClipChildren(false);
+        buttons.addView(Ui.button(this, "Wake up", "wake", v -> finish()), new LinearLayout.LayoutParams(0, -1, 1));
+        buttons.addView(Ui.button(this, "Sleep now (screens off)", "sleep", v -> sleep()),
+                new LinearLayout.LayoutParams(0, -1, 1));
+        card.addView(buttons, new LinearLayout.LayoutParams(-1, -2));
+        int wide = getResources().getConfiguration().screenWidthDp - 32;
+        root.addView(card, new LinearLayout.LayoutParams(Ui.dp(this, Math.min(520, wide)), -2));
         setContentView(root);
         Ui.window(this);
 

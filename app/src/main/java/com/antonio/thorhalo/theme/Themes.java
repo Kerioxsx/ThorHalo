@@ -19,6 +19,7 @@ public final class Themes {
         all.addAll(PackMetal.themes());
         all.addAll(PackNature.themes());
         all.addAll(PackRetro.themes());
+        all.addAll(PackMinecraft.themes());
         ALL = Collections.unmodifiableList(all);
     }
 
@@ -32,12 +33,13 @@ public final class Themes {
         List<Theme> anime = new ArrayList<>();
         anime.add(ANGEL);
         anime.addAll(PackAnime.themes());
-        String[] names = {"Angel & anime", "Chrome & glass", "Nature & sky", "Retro & digital"};
+        String[] names = {"Angel & anime", "Chrome & glass", "Nature & sky", "Retro & digital", "Minecraft"};
         List<List<Theme>> packs = new ArrayList<>();
         packs.add(anime);
         packs.add(PackMetal.themes());
         packs.add(PackNature.themes());
         packs.add(PackRetro.themes());
+        packs.add(PackMinecraft.themes());
         // Looked up by id, so these are the very objects all() hands out.
         for (int i = 0; i < names.length; i++) {
             List<Theme> group = new ArrayList<>();

@@ -1,0 +1,10 @@
+Minecraft and Nether themes
+
+Built-in textures (tx_mc_*): original pixel art made for ThorHalo. No Minecraft files are included in this app.
+Minecraft textures appear only after you import your own pack; they stay on your device and belong to Mojang.
+ThorHalo is not an official Minecraft product and is not approved by or associated with Mojang or Microsoft.
+
+Fonts, all under the SIL Open Font License 1.1:
+Press Start 2P, by CodeMan38 - https://fonts.google.com/specimen/Press+Start+2P
+Jersey 10 and Jersey 15, by Sarah Cadigan-Fried - https://fonts.google.com/specimen/Jersey+10
+Jacquard 12, by Sarah Cadigan-Fried - https://fonts.google.com/specimen/Jacquard+12

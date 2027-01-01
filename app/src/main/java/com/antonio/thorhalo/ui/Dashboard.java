@@ -33,8 +33,8 @@ public final class Dashboard {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     /** One thread, so presses are handled in the order they arrive. */
     private static final ExecutorService WORK = Executors.newSingleThreadExecutor();
-    /** The overlay on screen, including while it slides out. Main thread only. */
-    private static Window window;
+    /** The overlay on screen, including while it slides out. Changed on the main thread only. */
+    private static volatile Window window;
 
     /** The AYN button: opens on the second screen, or closes. */
     public static void toggle(Context c) {
@@ -85,6 +85,7 @@ public final class Dashboard {
                 overlay = false;
             }
             boolean allowed = overlay;
+            if (allowed && window == null) warm(c, display);
             MAIN.post(() -> {
                 try {
                     if (toggle && window != null && !window.leaving) {
@@ -100,6 +101,19 @@ public final class Dashboard {
                 }
             });
         });
+    }
+
+    /** Loads the theme's pictures and fonts here, off the main thread, so the slide in starts smoothly. */
+    private static void warm(Context c, int display) {
+        Display d = c.getSystemService(DisplayManager.class).getDisplay(display);
+        if (d == null) return;
+        android.graphics.Point size = new android.graphics.Point();
+        d.getRealSize(size);
+        try {
+            DashView.warm(c, size.x, size.y);
+        } catch (RuntimeException | OutOfMemoryError e) {
+            Log.w(TAG, "Could not prepare the theme", e);
+        }
     }
 
     /** Main thread. False if the system would not take the window. */

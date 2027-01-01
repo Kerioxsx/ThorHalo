@@ -1,0 +1,23 @@
+Cyberpunk, Terminal, Amber CRT, Blueprint and Comic Halftone: sources
+
+Photos (Poly Haven HDRIs, CC0 1.0, polyhaven.com; cropped, graded and composited)
+- Shanghai Bund by Greg Zaal: Cyberpunk skyline and its reflection. Lit signs are blurred out.
+- Vignaioli Night by Greg Zaal and Rico Cilliers: Cyberpunk wet paving
+- Blinds by Greg Zaal: the window reflected in the Terminal tube
+- Machine Shop 01 by Sergej Majboroda: light reflected on the Amber CRT case
+- Canary Wharf by Andreas Mischok: the skyline printed in Comic Halftone
+
+Textures (ambientCG by Lennart Demes, CC0 1.0, ambientcg.com)
+- Metal009: Cyberpunk panels
+- Fingerprints002, SurfaceImperfections013: Terminal glass
+- Plastic003, Paper003, Scratches004: Amber CRT case
+- Metal027, PaintedMetal004: Amber CRT bezels
+- Paper001, Paper002, Paper003: Blueprint sheet and panels
+- Paper002, Paper003: Comic Halftone paper
+
+Emblems
+- Katana and Radio tower by Delapouite, game-icons.net, CC BY 3.0 (creativecommons.org/licenses/by/3.0); converted, recoloured, and the katana rotated
+- All other emblems, the terminal glyphs and the drafting drawings are original to this app
+
+Fonts (SIL Open Font License 1.1, see the ofl_ files; all but Share Tech Mono are subsets)
+- Tektur, Rajdhani, VT323, Share Tech Mono, Turret Road, Kode Mono, Architects Daughter, Patrick Hand, Bangers, Comic Neue

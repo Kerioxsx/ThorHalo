@@ -1,0 +1,32 @@
+ThorHalo: credits for the Nature themes (Rose, Sky, Gold, Night, Ocean, Forest, Sunset, Aurora)
+
+PHOTOS AND MATERIAL SCANS: all CC0 1.0 (public domain dedication)
+From Poly Haven (polyhaven.com), cropped, graded or composed for this app:
+  bg_sky, tx_na_cloud        Kloofendal 48d Partly Cloudy (Pure Sky), by Greg Zaal, sky edits by Jarod Guest
+  bg_night, tx_na_stars      Rogland Clear Night, by Greg Zaal
+  bg_ocean, tx_na_drops      Seal Point Rocks, by Jenelle van Heerden (water drops computed over the photo)
+  bg_forest                  Monbachtal Riverbank, by Andreas Mischok
+  bg_sunset, tx_na_haze      The Sky Is On Fire, by Greg Zaal (backplates by Rico Cilliers)
+  bg_aurora                  Passendorf Snow, by Grzegorz Wronkowski, with stars from Rogland Clear Night, by
+                             Greg Zaal; the northern lights are computed, not photographed
+  bg_rose, tx_na_silk        Rendered for this app in Blender with the Crepe Satin scan (photography by colormass,
+                             processing by Rico Cilliers) and the Studio Small 09 HDRI
+                             by Sergej Majboroda
+  bg_gold, tx_na_foil        Lit with the Brown Photostudio 02 HDRI, by Sergej Majboroda
+From ambientCG (ambientcg.com), by Lennart Demes:
+  bg_gold, tx_na_foil        Foil002
+  tx_na_bark                 Bark014
+  tx_na_moss, tx_na_moss_edge  Moss002
+  tx_na_ice                  Ice003
+
+EMBLEMS
+From game-icons.net, CC BY 3.0 (creativecommons.org/licenses/by/3.0), converted to Android vectors and trimmed:
+  by Lorc: rosebud (shut-rose), dove, feather
+  by Delapouite: falling_star, dolphin, oak_leaf, fern, palm (palm-tree)
+  by Faithtoken: nautilus (nautilus-shell)
+Drawn for this app: rose, laurel_half, wreath, crescent, sun, snow_crystal, peaks
+
+FONTS: SIL Open Font License 1.1, each licence in res/raw/ofl_na_*.txt; subset to Latin, some fixed at one weight,
+and renamed inside the files as the licence asks of modified versions
+  Great Vibes, Lora, Comfortaa, Quicksand, Cinzel Decorative, Marcellus, Federo, Josefin Sans, Pacifico, Cabin,
+  Fondamento, Vollkorn, Righteous, Jost, Michroma, Exo 2

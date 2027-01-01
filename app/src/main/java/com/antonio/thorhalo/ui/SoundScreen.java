@@ -127,15 +127,7 @@ final class SoundScreen extends Screen {
         bar.setTag(tag);
         bar.setId(View.generateViewId());
         bar.setContentDescription(label);
-        bar.setBackground(Ui.ring(a, 12));
-        if (Ui.THEME.art != null) {
-            android.content.res.ColorStateList accent = android.content.res.ColorStateList.valueOf(Ui.ACCENT);
-            bar.setThumbTintList(accent);
-            bar.setProgressTintList(accent);
-            bar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(Ui.PAPER));
-        }
-        int p = Ui.dp(a, 16);
-        bar.setPadding(p, p / 2, p, p / 2);
+        Ui.slider(bar);
         bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             private boolean dragging;
 

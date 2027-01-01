@@ -135,7 +135,7 @@ final class TuneScreen extends Screen {
             List<View> cells = new ArrayList<>();
             for (int i = 0; i < steps.length; i++) {
                 TextView step = Ui.note(a, "\u2726 " + (i + 1) + "\n" + steps[i]);
-                step.setBackground(Ui.faint(a, 0x1FFFFFFF, 0x0AFFFFFF, 0x44FFFFFF, 14));
+                step.setBackground(Ui.faint(a, 14));
                 int pad = Ui.dp(a, 14);
                 step.setPadding(pad, pad, pad, pad);
                 cells.add(step);

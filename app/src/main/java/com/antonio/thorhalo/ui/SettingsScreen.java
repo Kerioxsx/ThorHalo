@@ -1,19 +1,27 @@
 package com.antonio.thorhalo.ui;
 
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
+import android.net.Uri;
 import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import com.antonio.thorhalo.theme.PackMinecraft;
 import com.antonio.thorhalo.theme.Theme;
 import com.antonio.thorhalo.theme.Themes;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
 /** Updates, looks, bottom-screen choices and access, each in its own section. */
 final class SettingsScreen extends Screen {
+    private final Button importButton;
+
     SettingsScreen(MainActivity a) {
         super(a);
         String version = "";
@@ -35,7 +43,16 @@ final class SettingsScreen extends Screen {
                 Ui.button(a, "Use without Shizuku", "openShizuku", v -> AynAccessDialog.show(a))));
         sections.add(section("Help & reset", "For when something goes wrong",
                 Ui.button(a, "Device report", "report", v -> DeviceReport.show(a)),
-                Ui.button(a, "Restore everything", "restoreAll", v -> RestoreAll.show(a))));
+                Ui.button(a, "Restore everything", "restoreAll", v -> RestoreAll.show(a)),
+                Ui.button(a, "Credits", "credits", v -> showCredits())));
+        boolean imported = PackMinecraft.imported(a);
+        importButton = Ui.button(a, imported ? "Import another pack" : "Import pack (.zip)", "importPack",
+                v -> pickPack());
+        sections.add(section("Minecraft textures", imported
+                        ? "Your pack is used by the Minecraft and Nether themes"
+                        : "Use your own Java Edition texture pack in the Minecraft and Nether themes",
+                importButton,
+                imported ? Ui.button(a, "Remove textures", "removePack", v -> removePack()) : null));
         Ui.grid(body, columns(), sections);
 
         body.addView(Ui.heading(a, "Themes"));
@@ -56,6 +73,78 @@ final class SettingsScreen extends Screen {
             Ui.grid(themes, across, swatches);
             body.addView(themes);
         }
+    }
+
+    /** Who made the pictures, icons and fonts: every res/raw/credits_*.txt there is. */
+    private void showCredits() {
+        StringBuilder all = new StringBuilder("The fonts are under the SIL Open Font License unless noted below.");
+        for (String pack : new String[]{"anime", "metal", "gloss", "nature", "retro", "digital", "minecraft"}) {
+            int id = a.getResources().getIdentifier("credits_" + pack, "raw", a.getPackageName());
+            if (id == 0) continue;
+            try (InputStream in = a.getResources().openRawResource(id)) {
+                all.append("\n\n").append(new String(in.readAllBytes(), StandardCharsets.UTF_8).trim());
+            } catch (IOException ignored) {
+                // Packed inside the app, so this does not happen.
+            }
+        }
+        // A dialog's message scrolls by itself.
+        Ui.dialog(a).setTitle("Credits").setMessage(all).setPositiveButton("Close", null).show();
+    }
+
+    private void pickPack() {
+        // Any type: file managers disagree about what a zip is called.
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+        try {
+            a.startActivityForResult(i, MainActivity.REQUEST_PACK);
+        } catch (RuntimeException e) {
+            a.toast("No file picker on this device");
+        }
+    }
+
+    void importPack(Uri uri) {
+        importButton.setEnabled(false);
+        importButton.setText("Importing\u2026");
+        // The application context, so a rotation meanwhile does not matter.
+        Context app = a.getApplicationContext();
+        a.run(() -> {
+            try {
+                return PackImport.run(app, uri);
+            } catch (Exception e) {
+                return new PackImport.Result(e);
+            }
+        }, result -> {
+            importButton.setEnabled(true);
+            importButton.setText(PackMinecraft.imported(a) ? "Import another pack" : "Import pack (.zip)");
+            if (result.error != null) {
+                Ui.dialog(a).setTitle("Pack not imported").setMessage(result.error)
+                        .setPositiveButton("Close", null).show();
+            } else if (result.missing.isEmpty()) {
+                a.toast("Imported all " + result.found + " textures");
+                wear();
+            } else {
+                Ui.dialog(a).setTitle("Pack imported").setMessage(result.found + " of "
+                                + PackMinecraft.TEXTURES.size() + " textures found. Built-in art stands in for:\n\n"
+                                + String.join("\n", result.missing))
+                        .setPositiveButton("OK", null).setOnDismissListener(d -> wear()).show();
+            }
+        });
+    }
+
+    /** Shows the new textures: the block theme in use, or the daytime one. */
+    private void wear() {
+        if (a.isFinishing() || a.isDestroyed()) return;
+        Theme wanted = Ui.THEME;
+        if (!PackMinecraft.uses(wanted))
+            for (Theme t : Themes.all()) if (t.id.equals("minecraft")) wanted = t;
+        a.applyTheme(wanted);
+    }
+
+    private void removePack() {
+        Context app = a.getApplicationContext();
+        a.run(() -> PackImport.remove(app), () -> {
+            a.toast("Textures removed");
+            a.applyTheme(Ui.THEME);
+        });
     }
 
     private View toggle(SharedPreferences prefs, String key, String off, String on) {

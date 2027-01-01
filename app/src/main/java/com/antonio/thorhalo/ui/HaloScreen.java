@@ -13,7 +13,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Health dashboard: halo gauge, live graphs and every metric, grouped. */
+/** Health dashboard: the theme's gauge, live graphs and every metric, grouped. */
 final class HaloScreen extends Screen {
     private final Views.HaloGauge gauge;
     private final Views.Graph[] graphs;
@@ -31,7 +31,7 @@ final class HaloScreen extends Screen {
         LinearLayout side = Ui.column(a);
         side.setGravity(Gravity.CENTER_HORIZONTAL);
         gauge = new Views.HaloGauge(a);
-        side.addView(gauge, new LinearLayout.LayoutParams(-1, Ui.dp(a, 200)));
+        side.addView(gauge, new LinearLayout.LayoutParams(-1, wide ? -1 : Ui.dp(a, 220)));
         top.addView(side, new LinearLayout.LayoutParams(wide ? Ui.dp(a, 204) : -1, wide ? -1 : -2));
         LinearLayout graphColumn = Ui.card(a);
         graphs = new Views.Graph[]{
@@ -55,7 +55,6 @@ final class HaloScreen extends Screen {
         graphColumn.setDefaultFocusHighlightEnabled(false);
         graphColumn.setForeground(Ui.ring(a, 22));
         LinearLayout.LayoutParams graphsAt = wide ? Ui.weight() : new LinearLayout.LayoutParams(-1, -2);
-        graphsAt.topMargin = Ui.dp(a, 6);
         top.addView(graphColumn, graphsAt);
         body.addView(Ui.heading(a, "Live"));
         body.addView(top);

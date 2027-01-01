@@ -14,28 +14,28 @@ import java.util.Random;
 final class PackRetro {
     static List<Theme> themes() {
         List<Theme> t = new ArrayList<>();
-        t.add(new Theme("vaporwave", "Vaporwave", false, 0xFF1B1035, 0xFF7A4FB5, 0xFFFFF4FF, 0xFFD9C8F0,
-                0xFF7DF9FF, 0xD02A1A4A, 0xE0160C2C, 0xB3FF9AD5, 0xFFFFB3A1, PackRetro::vaporwave));
+        t.add(new Theme("vaporwave", "Vaporwave", true, 0xFFE7C9F0, 0xFFBFE9F5, 0xFF2A1250, 0xFF503673,
+                0xFF86125A, 0xF2FBF6FD, 0xF2E9DFF3, 0xFF6A4E93, 0xFFA3152B, PackRetro::vaporwave));
         t.add(new Theme("synthwave", "Synthwave", false, 0xFF0D0620, 0xFF6A1B6E, 0xFFFDF0FF, 0xFFD2B8E6,
-                0xFFFF6EC7, 0xD01C0C38, 0xE40C0520, 0xB3FF4FB8, 0xFFFFC15E, PackRetro::synthwave));
+                0xFFFF6EC7, 0xD61E0B40, 0xE20B0420, 0xB3FF4FB8, 0xFFFFC15E, PackRetro::synthwave));
         t.add(new Theme("cyberpunk", "Cyberpunk", false, 0xFF0A0C12, 0xFF1F4A5C, 0xFFF4F7E8, 0xFFB9C6C9,
-                0xFFFCEE3A, 0xD0141A26, 0xE4090C13, 0xB300E5FF, 0xFFFF6B7D, PackRetro::cyberpunk));
+                0xFFFCEE3A, 0xC8101826, 0xDC070A12, 0xD000E5FF, 0xFFFF6B7D, PackRetro::cyberpunk));
         t.add(new Theme("terminal", "Terminal", false, 0xFF020703, 0xFF0F3A1A, 0xFFC8FFD0, 0xFF8FD69B,
-                0xFF3CFF6B, 0xD007160A, 0xE4020A04, 0x993CFF6B, 0xFFFFB86B, PackRetro::terminal));
+                0xFF3CFF6B, 0xB8051408, 0xCC020A04, 0x993CFF6B, 0xFFFFB86B, PackRetro::terminal));
         t.add(new Theme("pixel", "Pixel", false, 0xFF141A3A, 0xFF3B4C8C, 0xFFFFFBEA, 0xFFC9CDE8,
-                0xFFFFCD45, 0xD81F2752, 0xE8101532, 0xCCFFFBEA, 0xFFFF9C8F, PackRetro::pixel));
-        t.add(new Theme("pocket", "Pocket", false, 0xFF0F2A14, 0xFF4E7A32, 0xFFE3F4B4, 0xFFB8D27A,
-                0xFFC6E45A, 0xD81B3D1F, 0xE80C220F, 0xB39BBC3A, 0xFFFFD08A, PackRetro::pocket));
+                0xFFFFCD45, 0xFF2C2F86, 0xFF1C1A58, 0xFFFFF6D8, 0xFFFF9C8F, PackRetro::pixel));
+        t.add(new Theme("pocket", "Pocket", true, 0xFFC9C7BE, 0xFFE4E3DA, 0xFF0F260E, 0xFF213D16,
+                0xFF1D3F16, 0xFFB6C84A, 0xFFA3B73C, 0xFF3C3F49, 0xFF7A1F10, PackRetro::pocket));
         t.add(new Theme("ambercrt", "Amber CRT", false, 0xFF0E0802, 0xFF4A2A05, 0xFFFFD58A, 0xFFDDAA62,
                 0xFFFFB000, 0xD01C1004, 0xE40B0601, 0x99FFB000, 0xFFFF8A65, PackRetro::amber));
         t.add(new Theme("blueprint", "Blueprint", false, 0xFF0E3A6B, 0xFF2C69A8, 0xFFF2F8FF, 0xFFC7DBF2,
-                0xFF9FE3FF, 0xD0123F72, 0xE00A2C54, 0xB3DCEBFF, 0xFFFFD0A8, PackRetro::blueprint));
-        t.add(new Theme("halftone", "Comic Halftone", false, 0xFF17132B, 0xFF44306B, 0xFFFFFDF5, 0xFFD5CFEA,
-                0xFFFFD23F, 0xD8231C40, 0xE8110D24, 0xE6FFFDF5, 0xFFFF9A8B, PackRetro::halftone));
+                0xFF9FE3FF, 0xB80F3A6C, 0xCC0A2C54, 0xB3DCEBFF, 0xFFFFD0A8, PackRetro::blueprint));
+        t.add(new Theme("halftone", "Comic Halftone", true, 0xFFF9EBCB, 0xFFFFD629, 0xFF191320, 0xFF4A3F52,
+                0xFFCF1455, 0xFAFFF9EA, 0xFAFFF0CF, 0xFF191320, 0xFFAB1A12, PackRetro::halftone));
         t.add(new Theme("newsprint", "Newsprint", true, 0xFFE9E4D6, 0xFFFFFCF2, 0xFF181612, 0xFF4A453B,
-                0xFF8E1F14, 0xE6FBF8EF, 0xE6EFEADC, 0x99222018, 0xFF9B1C10, PackRetro::newsprint));
-        t.add(new Theme("candy", "Candy", true, 0xFFFFE6F1, 0xFFD9F6FF, 0xFF3A1436, 0xFF6B3A63,
-                0xFFB0155F, 0xE6FFFFFF, 0xE6FFEAF5, 0xCCE0559A, 0xFFA8141C, PackRetro::candy));
+                0xFF8E1F14, 0xF0F4EBD6, 0xF0EBDFC4, 0xFF1B1813, 0xFF9B1C10, PackRetro::newsprint));
+        t.add(new Theme("candy", "Candy", true, 0xFFF7B3CD, 0xFFFFE3EF, 0xFF3A1030, 0xFF6B2F57,
+                0xFF8A0E4C, 0xFFFFFDFE, 0xFFFFE9F3, 0xCCE0559A, 0xFFA8141C, PackRetro::candy));
         return t;
     }
 
